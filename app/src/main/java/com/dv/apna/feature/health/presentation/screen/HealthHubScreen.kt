@@ -52,7 +52,8 @@ fun HealthHubScreen(
     onNavigateToPharmacy: () -> Unit,
     onNavigateToAmbulance: () -> Unit,
     onNavigateToPolice: () -> Unit,
-    onDialPhone: (String) -> Unit
+    onDialPhone: (String) -> Unit,
+    onNavigateToCategory: (categoryId: String, title: String) -> Unit = { _, _ -> }
 ) {
     LaunchedEffect(Unit) {
         effect.collectLatest { effect ->
@@ -64,111 +65,50 @@ fun HealthHubScreen(
                 HealthEffect.NavigateToPharmacy -> onNavigateToPharmacy()
                 HealthEffect.NavigateToAmbulance -> onNavigateToAmbulance()
                 HealthEffect.NavigateToPolice -> onNavigateToPolice()
+                is HealthEffect.NavigateToCategory -> onNavigateToCategory(effect.categoryId, effect.title)
             }
         }
     }
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val (healthCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("health")
+    val heroImageUrl = healthCat?.iconUrl
+    val searchQueryState = remember { androidx.compose.runtime.mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+
+    val filteredOptions = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = healthCat?.title?.takeIf { it.isNotBlank() } ?: stringResource(id = R.string.health_emergency),
+        onBackClick = { onEvent(HealthEvent.BackClick) },
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            HealthTopBar(onBackClick = { onEvent(HealthEvent.BackClick) })
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.sdp(), vertical = 8.sdp()),
-                verticalArrangement = Arrangement.spacedBy(16.sdp())
-            ) {
-                // Emergency Cards
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.sdp())
-                    ) {
-                        EmergencyCard(
-                            title = stringResource(id = R.string.ambulance),
-                            icon = R.drawable.ambulance,
-                            onClick = { 
-                                val phone = state.ambulances.firstOrNull()?.phone ?: "108"
-                                onEvent(HealthEvent.CallAmbulance(phone)) 
-                            },
-                            onCardClick = { 
-                               /* val phone = state.ambulances.firstOrNull()?.phone ?: "108"
-                                onEvent(HealthEvent.CallAmbulance(phone)) */
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
-                        EmergencyCard(
-                            title = stringResource(id = R.string.police),
-                            icon = R.drawable.police,
-                            onClick = { 
-                                val phone = state.police.firstOrNull()?.phone ?: "100"
-                                onEvent(HealthEvent.CallPolice(phone))
-                            },
-                            onCardClick = { 
-                            /*    val phone = state.police.firstOrNull()?.phone ?: "100"
-                                onEvent(HealthEvent.CallPolice(phone)) */
-                            },
-                            modifier = Modifier.weight(1f)
-                        )
+        items(filteredOptions.size) { index ->
+            val sub = filteredOptions[index]
+            val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+            com.dv.apna.core.components.ServiceHubOptionCard(
+                title = sub.title,
+                subtitle = sub.subtitle.ifBlank { "Health & Medical" },
+                imageUrl = subImg,
+                fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.doctor),
+                onClick = {
+                    when (sub.id) {
+                        "pharmacy" -> onEvent(HealthEvent.PharmacyClick)
+                        "doctor" -> onEvent(HealthEvent.DoctorsClick)
+                        "hospital" -> onEvent(HealthEvent.HospitalsClick)
+                        else -> onEvent(HealthEvent.CategoryClick(sub.id, sub.title))
                     }
                 }
-
-                // Service List
-                item {
-                    Spacer(modifier = Modifier.height(8.sdp()))
-                    HealthOptionCard(
-                        title = stringResource(id = R.string.doctors),
-                        icon = painterResource(id = R.drawable.doctor),
-                        onClick = { onEvent(HealthEvent.DoctorsClick) }
-                    )
-                }
-                item {
-                    HealthOptionCard(
-                        title = stringResource(id = R.string.hospitals),
-                        icon = painterResource(id = R.drawable.hospital),
-                        onClick = { onEvent(HealthEvent.HospitalsClick) }
-                    )
-                }
-                item {
-                    HealthOptionCard(
-                        title = stringResource(id = R.string.pharmacy),
-                        icon = painterResource(id = R.drawable.pharmecy),
-                        onClick = { onEvent(HealthEvent.PharmacyClick) }
-                    )
-                }
-                item {
-                    BannerAdView(remoteConfigManager = remoteConfigManager)
-                }
-            }
+            )
+        }
+        item {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -209,102 +149,12 @@ fun HealthTopBar(onBackClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
-        )
-    }
-}
-
-@Composable
-fun EmergencyCard(
-    title: String,
-    icon: Int,
-    onClick: () -> Unit,
-    onCardClick: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .wrapContentHeight()
-            .then(
-                if (onCardClick != null) {
-                    Modifier.clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { onCardClick() }
-                } else Modifier
-            ),
-        shape = RoundedCornerShape(15.sdp()),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.sdp())
-    ) {
-        Box(
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier
-                .padding(4.sdp())
-                .background(Color(0xFFEFFAF6), RoundedCornerShape(12.sdp()))
-                .padding(vertical = 16.sdp()),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(28.sdp()),
-                    tint = Color(0xFF2CA074)
-                )
-                Spacer(modifier = Modifier.height(8.sdp()))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.ssp()
-                    ),
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.height(12.sdp()))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.sdp())
-                ) {
-                    Text(
-                        text = "<<",
-                        color = Color(0xFF38C792).copy(alpha = 0.4f),
-                        fontSize = 14.ssp(),
-                        fontWeight = FontWeight.Light
-                    )
-
-                    Button(
-                        onClick = onClick,
-                        modifier = Modifier
-                            .width(80.sdp())
-                            .height(26.sdp()),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38C792)),
-                        shape = RoundedCornerShape(20.sdp()),
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.call_now),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(),
-                                fontWeight = FontWeight.Medium
-                            ),
-                            color = Color.White
-                        )
-                    }
-
-                    Text(
-                        text = ">>",
-                        color = Color(0xFF38C792).copy(alpha = 0.4f),
-                        fontSize = 14.ssp(),
-                        fontWeight = FontWeight.Light
-                    )
-                }
-            }
-        }
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
+        )
     }
 }
 
@@ -317,7 +167,7 @@ fun HealthOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -340,9 +190,12 @@ fun HealthOptionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -351,7 +204,7 @@ fun HealthOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -364,9 +217,13 @@ fun HealthOptionCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.ssp()
                         ),
-                        color = Color.Black
+                        color = Color.Black,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.sdp()))
 
                 Icon(
                     painter = painterResource(id = R.drawable.arrow_circle_right),

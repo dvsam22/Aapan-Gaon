@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dv.apna.core.common.Resource
 import com.dv.apna.core.common.UiText
 import com.dv.apna.core.datastore.PreferenceManager
+import com.dv.apna.feature.mandi.domain.repository.MandiRepository
 import com.dv.apna.feature.mandi.domain.usecase.GetLocalBuyersUseCase
 import com.dv.apna.feature.mandi.domain.usecase.GetMarketPricesUseCase
 import com.dv.apna.feature.mandi.presentation.effect.MandiEffect
@@ -29,6 +30,7 @@ import javax.inject.Inject
 class MandiViewModel @Inject constructor(
     private val getMarketPricesUseCase: GetMarketPricesUseCase,
     private val getLocalBuyersUseCase: GetLocalBuyersUseCase,
+    private val mandiRepository: MandiRepository,
     private val preferenceManager: PreferenceManager
 ) : ViewModel() {
 
@@ -45,14 +47,45 @@ class MandiViewModel @Inject constructor(
     private fun loadAllMandiData() {
         viewModelScope.launch {
             combine(
-                preferenceManager.villageId.filterNotNull(),
+                preferenceManager.villageId,
                 preferenceManager.languageCode
             ) { villageId, _ ->
-                villageId
+                PreferenceManager.resolveBlockId(villageId)
             }.onEach { villageId ->
                 loadMarketPrices(villageId)
                 loadLocalBuyers(villageId)
             }.launchIn(viewModelScope)
+        }
+    }
+
+    fun loadCategory(categoryId: String) {
+        viewModelScope.launch {
+            val blockId = PreferenceManager.resolveBlockId(preferenceManager.villageId.firstOrNull())
+            mandiRepository.getMandiByCategory(blockId, categoryId).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        _state.update {
+                            it.copy(
+                                categoryBuyers = result.data ?: emptyList(),
+                                isCategoryLoading = false,
+                                error = null
+                            )
+                        }
+                    }
+                    is Resource.Error -> {
+                        _state.update {
+                            it.copy(
+                                categoryBuyers = emptyList(),
+                                isCategoryLoading = false,
+                                error = UiText.DynamicString(result.message ?: "Unknown error")
+                            )
+                        }
+                    }
+                    is Resource.Loading -> {
+                        _state.update { it.copy(isCategoryLoading = true, error = null) }
+                    }
+                }
+            }
         }
     }
 
@@ -127,6 +160,11 @@ class MandiViewModel @Inject constructor(
             is MandiEvent.LocalBuyersClick -> {
                 viewModelScope.launch {
                     _effect.emit(MandiEffect.NavigateToLocalBuyers)
+                }
+            }
+            is MandiEvent.CategoryClick -> {
+                viewModelScope.launch {
+                    _effect.emit(MandiEffect.NavigateToCategory(event.categoryId, event.title))
                 }
             }
             is MandiEvent.CallClick -> {

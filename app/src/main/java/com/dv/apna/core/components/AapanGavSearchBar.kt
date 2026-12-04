@@ -48,9 +48,9 @@ fun AapanGavSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.sdp(), vertical = 6.sdp())
-            .height(42.sdp())
+            .height(40.sdp())
             .background(Color.White, CircleShape)
-            .border(width = 1.5.dp, color = greenColor, shape = CircleShape)
+            .border(width = 1.sdp(), color = greenColor, shape = CircleShape)
             .padding(horizontal = 14.sdp()),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -68,7 +68,7 @@ fun AapanGavSearchBar(
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        text = placeholderText,
+                        text = com.dv.apna.core.theme.bilingualText(placeholderText),
                         color = Color(0xFFA0A0A0),
                         fontSize = 13.ssp()
                     )

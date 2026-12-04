@@ -7,7 +7,8 @@ data class EducationDto(
     val categoryId: String? = null,
     val details: Any? = null,
     val address: Any? = null,
+    val villageName: Any? = null,
     val extraInfo: Any? = null,
-    val image: String? = null,
+    val imageUrl: String? = null,
     val villageId: String? = null
 )

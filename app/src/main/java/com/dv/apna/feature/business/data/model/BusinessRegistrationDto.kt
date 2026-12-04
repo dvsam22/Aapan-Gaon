@@ -17,21 +17,19 @@ data class BusinessRegistrationDto(
     val blockName: String? = null,
     val villageId: String? = null,
     val villageName: String? = null,
+    val imageUrl: String? = null,
     val status: String = "pending"
 ) {
     fun toMap(): Map<String, Any?> = buildMap {
-        put("contactName", contactName)
         put("businessName", businessName)
         put("category", category)
         if (!mainCategory.isNullOrBlank()) put("mainCategory", mainCategory)
-        if (!subCategory.isNullOrBlank()) put("subCategory", subCategory)
         put("phoneNumber", phoneNumber)
-        put("address", address)
+        if (!villageName.isNullOrBlank()) put("villageName", villageName)
         put("description", description)
         if (!blockId.isNullOrBlank()) put("blockId", blockId)
         if (!blockName.isNullOrBlank()) put("blockName", blockName)
-        put("villageId", villageId)
-        put("villageName", villageName)
+        if (!imageUrl.isNullOrBlank()) put("imageUrl", imageUrl)
         put("status", status)
         put("createdAt", FieldValue.serverTimestamp())
     }

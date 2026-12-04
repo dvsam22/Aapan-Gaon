@@ -3,8 +3,10 @@ package com.dv.apna.feature.language.presentation.screen
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,16 +19,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -40,6 +52,7 @@ import com.dv.apna.core.components.AapanGavButton
 import com.dv.apna.core.theme.AapanGavTheme
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
+import com.dv.apna.feature.language.domain.model.VillageModel
 import com.dv.apna.feature.language.presentation.effect.LanguageEffect
 import com.dv.apna.feature.language.presentation.event.LanguageEvent
 import com.dv.apna.feature.language.presentation.state.LanguageState
@@ -177,8 +190,129 @@ fun ChangeVillageTopBar(onBackClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VillageSelector(
+    villages: List<VillageModel>,
+    selectedVillage: VillageModel?,
+    onVillageSelected: (VillageModel) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.sdp())
+                .menuAnchor(MenuAnchorType.PrimaryEditable, true)
+                .background(Color(0xFFEFFAF6), RoundedCornerShape(12.sdp()))
+                .padding(horizontal = 16.sdp()),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = selectedVillage?.villageName ?: stringResource(id = R.string.select_here_bilingual),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 12.ssp(),
+                        color = if (selectedVillage == null) Color(0xFF8391A1) else Color.Black
+                    )
+                )
+                Icon(
+                    painter = painterResource(R.drawable.arrow_left),
+                    contentDescription = null,
+                    tint = Color.Black,
+                    modifier = Modifier.size(18.sdp()).rotate(-90f)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(5.sdp()))
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.border(1.sdp(), Color(0xFF38C792), RoundedCornerShape(12.sdp())),
+            containerColor = Color.White,
+            shape = RoundedCornerShape(12.sdp())
+        ) {
+            if (villages.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(id = R.string.no_villages_found), color = Color.Gray) },
+                    onClick = { expanded = false }
+                )
+            } else {
+                villages.forEachIndexed { index, village ->
+                    val isSelected = village.id == selectedVillage?.id
+                    DropdownMenuItem(
+                        text = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(
+                                        text = village.villageName,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 12.ssp(),
+                                            color = Color.Black,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    )
+                                    Text(
+                                        text = "${village.district}, ${village.state}",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 10.ssp(),
+                                            color = Color.Gray
+                                        )
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.sdp())
+                                        .border(1.sdp(), Color(0xFF38C792), CircleShape)
+                                        .padding(3.sdp())
+                                ) {
+                                    if (isSelected) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(Color(0xFF38C792), CircleShape)
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        onClick = {
+                            onVillageSelected(village)
+                            expanded = false
+                        }
+                    )
+                    if (index < villages.size - 1) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 12.sdp()),
+                            thickness = 1.sdp(),
+                            color = Color(0xFF38C792).copy(alpha = 0.3f)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

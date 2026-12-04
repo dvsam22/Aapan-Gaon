@@ -43,6 +43,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.constraintlayout.compose.ConstraintLayout
 import com.dv.apna.R
 import com.dv.apna.core.theme.AapanGavTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
 import com.dv.apna.feature.construction.presentation.effect.ConstructionEffect
@@ -70,7 +72,9 @@ fun ConstructionHubScreen(
     onNavigateToMaterialShops: () -> Unit,
     onNavigateToHardwareShops: () -> Unit,
     onNavigateToLinterMachine: () -> Unit,
-    onNavigateToShuttering: () -> Unit
+    onNavigateToShuttering: () -> Unit,
+    onNavigateToCategory: (categoryId: String, title: String) -> Unit = { _, _ -> },
+    onNavigateToWorkerCategory: (labourCategoryId: String) -> Unit = {}
 ) {
     LaunchedEffect(Unit) {
         effect.collectLatest { effect ->
@@ -81,88 +85,59 @@ fun ConstructionHubScreen(
                 ConstructionEffect.NavigateToHardwareShops -> onNavigateToHardwareShops()
                 ConstructionEffect.NavigateToLinterMachine -> onNavigateToLinterMachine()
                 ConstructionEffect.NavigateToShuttering -> onNavigateToShuttering()
+                is ConstructionEffect.NavigateToCategory -> onNavigateToCategory(effect.categoryId, effect.title)
+                is ConstructionEffect.NavigateToWorkerCategory -> onNavigateToWorkerCategory(effect.labourCategoryId)
             }
         }
     }
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val (constructionCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("construction")
+    val heroImageUrl = constructionCat?.iconUrl
+    val searchQueryState = remember { mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+
+    val filteredOptions = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = constructionCat?.title?.takeIf { it.isNotBlank() } ?: stringResource(id = R.string.construction_hub),
+        onBackClick = onNavigateBack,
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        // Bottom Decoration Image
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
+        items(filteredOptions.size) { index ->
+            val sub = filteredOptions[index]
+            val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+            com.dv.apna.core.components.ServiceHubOptionCard(
+                title = sub.title,
+                subtitle = sub.subtitle.ifBlank { "Construction Services" },
+                imageUrl = subImg,
+                fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.construction),
+                onClick = {
+                    when (sub.id) {
+                        "bricks" -> onEvent(ConstructionEvent.BricksClick)
+                        "materials" -> onEvent(ConstructionEvent.MaterialShopsClick)
+                        "hardware" -> onEvent(ConstructionEvent.HardwareShopsClick)
+                        "linter_machine" -> onEvent(ConstructionEvent.LinterMachineClick)
+                        "shuttering" -> onEvent(ConstructionEvent.ShutteringClick)
+                        "construction_contractor" -> onEvent(ConstructionEvent.WorkerCategoryClick("rajmistri"))
+                        "construction_electrician" -> onEvent(ConstructionEvent.WorkerCategoryClick("electrician"))
+                        "construction_plumber" -> onEvent(ConstructionEvent.WorkerCategoryClick("plumber"))
+                        "construction_painter" -> onEvent(ConstructionEvent.WorkerCategoryClick("painter"))
+                        "construction_carpenter_furniture" -> onEvent(ConstructionEvent.WorkerCategoryClick("carpenter"))
+                        "labour" -> onEvent(ConstructionEvent.WorkerCategoryClick("labour"))
+                        else -> onEvent(ConstructionEvent.CategoryClick(sub.id, sub.title))
+                    }
                 }
-        ) {
-            ConstructionTopBar(onBackClick = onNavigateBack)
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.sdp(), vertical = 1.sdp()),
-                verticalArrangement = Arrangement.spacedBy(12.sdp())
-            ) {
-                item {
-                    ConstructionOptionCard(
-                        title = stringResource(id = R.string.bricks),
-                        icon = painterResource(id = R.drawable.iv_bricks),
-                        onClick = { onEvent(ConstructionEvent.BricksClick) }
-                    )
-                }
-                item {
-                    ConstructionOptionCard(
-                        title = stringResource(id = R.string.material_shops),
-                        icon = painterResource(id = R.drawable.iv_material_shpos),
-                        onClick = { onEvent(ConstructionEvent.MaterialShopsClick) }
-                    )
-                }
-                item {
-                    ConstructionOptionCard(
-                        title = stringResource(id = R.string.hardware_shops),
-                        icon = painterResource(id = R.drawable.hardware_shops),
-                        onClick = { onEvent(ConstructionEvent.HardwareShopsClick) }
-                    )
-                }
-                item {
-                    ConstructionOptionCard(
-                        title = stringResource(id = R.string.linter_machine),
-                        icon = painterResource(id = R.drawable.ic_linter_machine),
-                        onClick = { onEvent(ConstructionEvent.LinterMachineClick) }
-                    )
-                }
-                item {
-                    ConstructionOptionCard(
-                        title = stringResource(id = R.string.shuttering),
-                        icon = painterResource(id = R.drawable.ic_shuttering),
-                        onClick = { onEvent(ConstructionEvent.ShutteringClick) }
-                    )
-                }
-                item {
-                    BannerAdView(remoteConfigManager = remoteConfigManager)
-                }
-            }
+            )
+        }
+        item {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -203,7 +178,11 @@ fun ConstructionTopBar(onBackClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -217,7 +196,7 @@ fun ConstructionOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -240,9 +219,12 @@ fun ConstructionOptionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -251,7 +233,7 @@ fun ConstructionOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -264,9 +246,13 @@ fun ConstructionOptionCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.ssp()
                         ),
-                        color = Color.Black
+                        color = Color.Black,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.sdp()))
 
                 Icon(
                     painter = painterResource(id = R.drawable.arrow_circle_right),

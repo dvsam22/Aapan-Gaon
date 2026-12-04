@@ -1,5 +1,6 @@
 package com.dv.apna.feature.education.data.mapper
 
+import com.dv.apna.core.utils.firstLocalizedNonBlank
 import com.dv.apna.core.utils.toLocalizedSafeString
 import com.dv.apna.feature.education.data.model.EducationDto
 import com.dv.apna.feature.education.domain.model.EducationDetails
@@ -11,9 +12,9 @@ fun EducationDto.toDomain(languageCode: String): EducationDetails {
         categoryId = categoryId ?: "",
         contact = contact ?: "",
         details = details.toLocalizedSafeString(languageCode),
-        location = address.toLocalizedSafeString(languageCode),
+        location = firstLocalizedNonBlank(languageCode, address, villageName),
         extraInfo = extraInfo.toLocalizedSafeString(languageCode),
-        image = image ?: "",
+        image = imageUrl.orEmpty(),
         villageId = villageId ?: ""
     )
 }

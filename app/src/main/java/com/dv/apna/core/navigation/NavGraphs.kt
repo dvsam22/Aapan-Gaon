@@ -14,10 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.dv.apna.core.components.LocalNavigateToAddBusiness
+import com.dv.apna.core.navigation.graphs.authNavGraph
 import com.dv.apna.core.navigation.graphs.businessNavGraph
 import com.dv.apna.core.navigation.graphs.constructionNavGraph
-import com.dv.apna.core.navigation.graphs.cropDoctorNavGraph
-import com.dv.apna.core.navigation.graphs.kyaBanegaNavGraph
 import com.dv.apna.core.navigation.graphs.educationNavGraph
 import com.dv.apna.core.navigation.graphs.familyNavGraph
 import com.dv.apna.core.navigation.graphs.healthNavGraph
@@ -28,6 +27,7 @@ import com.dv.apna.core.navigation.graphs.mandiNavGraph
 import com.dv.apna.core.navigation.graphs.newsNavGraph
 import com.dv.apna.core.navigation.graphs.notificationNavGraph
 import com.dv.apna.core.navigation.graphs.onboardingNavGraph
+import com.dv.apna.core.navigation.graphs.postsNavGraph
 import com.dv.apna.core.navigation.graphs.settingsNavGraph
 import com.dv.apna.core.navigation.graphs.transportNavGraph
 import dagger.hilt.android.EntryPointAccessors
@@ -91,7 +91,9 @@ fun RootNavGraph(
             }
         ) {
             onboardingNavGraph(navController, remoteConfigManager)
+            authNavGraph(navController)
             homeNavGraph(navController, adManager, activity)
+            postsNavGraph(navController, adManager, activity)
             healthNavGraph(navController, adManager, remoteConfigManager, activity)
             mandiNavGraph(navController, adManager, remoteConfigManager, activity)
             constructionNavGraph(navController, adManager, remoteConfigManager, activity)
@@ -104,8 +106,6 @@ fun RootNavGraph(
             legalPanchayatNavGraph(navController, adManager, remoteConfigManager, activity)
             settingsNavGraph(navController)
             businessNavGraph(navController)
-            cropDoctorNavGraph(navController, remoteConfigManager)
-            kyaBanegaNavGraph(navController, remoteConfigManager)
         }
     }
 }

@@ -45,7 +45,7 @@ class RemoteConfigManager @Inject constructor() {
             KEY_ADS_ENABLED to true,
             KEY_BANNER_ADS_ENABLED to true,
             KEY_INTERSTITIAL_ADS_ENABLED to true,
-            KEY_AD_SHOW_PROBABILITY to 1.0
+            KEY_AD_SHOW_PROBABILITY to 0.2
         )
         remoteConfig.setDefaultsAsync(defaults)
         fetchAndActivate()
@@ -78,7 +78,7 @@ class RemoteConfigManager @Inject constructor() {
         return strVal.toDoubleOrNull() ?: try {
             remoteConfig.getDouble(KEY_AD_SHOW_PROBABILITY)
         } catch (e: Exception) {
-            1.0
+            0.2
         }
     }
 

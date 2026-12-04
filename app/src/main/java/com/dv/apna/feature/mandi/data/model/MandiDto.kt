@@ -17,5 +17,6 @@ data class MandiDto(
     val trend: Any? = null,
     val unit: Any? = null,
     val villageId: String = "",
-    val market: Any? = null
+    val market: Any? = null,
+    val imageUrl: String? = null
 )

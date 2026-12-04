@@ -84,6 +84,20 @@ fun NavGraphBuilder.constructionNavGraph(
                 } else {
                     navController.navigate(Route.ConstructionDetail("shuttering", shutteringTitle))
                 }
+            },
+            onNavigateToCategory = { categoryId, title ->
+                if (activity != null) {
+                    adManager.showInterstitialAd(activity) { navController.navigate(Route.ConstructionDetail(categoryId, title)) }
+                } else {
+                    navController.navigate(Route.ConstructionDetail(categoryId, title))
+                }
+            },
+            onNavigateToWorkerCategory = { labourCategoryId ->
+                if (activity != null) {
+                    adManager.showInterstitialAd(activity) { navController.navigate(Route.LabourDetails(labourCategoryId)) }
+                } else {
+                    navController.navigate(Route.LabourDetails(labourCategoryId))
+                }
             }
         )
     }
@@ -99,6 +113,7 @@ fun NavGraphBuilder.constructionNavGraph(
 
         ConstructionDetailScreen(
             title = route.title,
+            categoryId = route.categoryId,
             state = state,
             onEvent = viewModel::onEvent,
             effect = viewModel.effect,

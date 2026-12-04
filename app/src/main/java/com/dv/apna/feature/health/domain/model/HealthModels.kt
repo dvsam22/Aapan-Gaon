@@ -6,7 +6,8 @@ data class DoctorModel(
     val address: String = "",
     val specialization: String = "",
     val availability: String = "",
-    val phone: String = ""
+    val phone: String = "",
+    val image: String = ""
 )
 
 data class HospitalModel(
@@ -16,7 +17,8 @@ data class HospitalModel(
     val type: String = "",
     val facilities: String = "",
     val openStatus: String = "",
-    val phone: String = ""
+    val phone: String = "",
+    val image: String = ""
 )
 
 data class PharmacyModel(
@@ -25,5 +27,6 @@ data class PharmacyModel(
     val address: String = "",
     val services: String = "",
     val openStatus: String = "",
-    val phone: String = ""
+    val phone: String = "",
+    val image: String = ""
 )

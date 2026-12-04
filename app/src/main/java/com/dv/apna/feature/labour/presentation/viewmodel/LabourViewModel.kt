@@ -9,7 +9,6 @@ import com.dv.apna.core.common.Resource
 import com.dv.apna.core.common.UiText
 import com.dv.apna.core.datastore.PreferenceManager
 import com.dv.apna.core.navigation.Route
-import com.dv.apna.feature.labour.domain.model.LabourService
 import com.dv.apna.feature.labour.domain.usecase.GetLaboursByCategoryUseCase
 import com.dv.apna.feature.labour.presentation.effect.LabourEffect
 import com.dv.apna.feature.labour.presentation.event.LabourEvent
@@ -46,31 +45,32 @@ class LabourViewModel @Inject constructor(
     val effect = _effect.asSharedFlow()
 
     companion object {
-        val ALL_LABOUR_SERVICES = listOf(
-            LabourService(UiText.StringResource(R.string.rajmistri), R.drawable.rajmistri, "rajmistri"),
-            LabourService(UiText.StringResource(R.string.plumber), R.drawable.plumber, "plumber"),
-            LabourService(UiText.StringResource(R.string.electrician), R.drawable.electrician, "electrician"),
-            LabourService(UiText.StringResource(R.string.carpenter), R.drawable.carpenter, "carpenter"),
-            LabourService(UiText.StringResource(R.string.tailor), R.drawable.tailor, "tailor"),
-            LabourService(UiText.StringResource(R.string.painter), R.drawable.painter, "painter"),
-            LabourService(UiText.StringResource(R.string.labour), R.drawable.labour, "labour")
+        private val CATEGORY_TITLE_MAP = mapOf(
+            "rajmistri" to UiText.StringResource(R.string.rajmistri),
+            "plumber" to UiText.StringResource(R.string.plumber),
+            "electrician" to UiText.StringResource(R.string.electrician),
+            "carpenter" to UiText.StringResource(R.string.carpenter),
+            "tailor" to UiText.StringResource(R.string.tailor),
+            "tailor_gents_ladies" to UiText.StringResource(R.string.tailor),
+            "painter" to UiText.StringResource(R.string.painter),
+            "labour" to UiText.StringResource(R.string.labour)
         )
     }
 
     private var loadJob: Job? = null
 
     init {
-        getLabourServices()
         checkLabourDetails()
     }
 
     private fun checkLabourDetails() {
         try {
             val route = savedStateHandle.toRoute<Route.LabourDetails>()
-            val service = ALL_LABOUR_SERVICES.find { it.categoryId.equals(route.category, ignoreCase = true) }
+            val resolvedTitle = CATEGORY_TITLE_MAP[route.category.lowercase()]
+                ?: UiText.DynamicString(route.category)
             _state.update { it.copy(
                 selectedCategory = route.category,
-                selectedCategoryTitle = service?.title ?: UiText.DynamicString(route.category)
+                selectedCategoryTitle = resolvedTitle
             ) }
             fetchLabourDetails(route.category)
         } catch (e: Exception) {
@@ -78,18 +78,10 @@ class LabourViewModel @Inject constructor(
         }
     }
 
-    private fun getLabourServices() {
-        _state.update { it.copy(services = ALL_LABOUR_SERVICES) }
-    }
-
     fun onEvent(event: LabourEvent) {
         when (event) {
             is LabourEvent.BackClick -> {
                 viewModelScope.launch { _effect.emit(LabourEffect.NavigateBack) }
-            }
-
-            is LabourEvent.CategoryClick -> {
-                viewModelScope.launch { _effect.emit(LabourEffect.NavigateToCategory(event.category)) }
             }
 
             is LabourEvent.Refresh -> {
@@ -101,10 +93,10 @@ class LabourViewModel @Inject constructor(
     private fun fetchLabourDetails(categoryId: String) {
         loadJob?.cancel()
         loadJob = combine(
-            preferenceManager.villageId.filterNotNull(),
+            preferenceManager.villageId,
             preferenceManager.languageCode
         ) { villageId, _ ->
-            villageId
+            PreferenceManager.resolveBlockId(villageId)
         }.flatMapLatest { villageId ->
             getLaboursByCategoryUseCase(villageId, categoryId)
         }

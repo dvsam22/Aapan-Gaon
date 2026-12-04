@@ -43,10 +43,10 @@ class NewsViewModel @Inject constructor(
     private fun fetchNews() {
         viewModelScope.launch {
             combine(
-                preferenceManager.villageId.filterNotNull(),
+                preferenceManager.villageId,
                 preferenceManager.languageCode
             ) { villageId, _ ->
-                villageId
+                PreferenceManager.resolveBlockId(villageId)
             }.flatMapLatest { villageId ->
                 getNewsDataUseCase(villageId)
             }.collectLatest { result ->

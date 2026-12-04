@@ -39,22 +39,28 @@
         .hero-card {
             background: #FFFFFF;
             border-radius: 20px;
-            padding: 24px 20px;
+            padding: 5px;
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            margin-bottom: 18px;
+        }
+
+        .hero-card-inner {
+            background: #EFFAF6;
+            border-radius: 15px;
+            padding: 22px 18px;
             text-align: center;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 10px 30px rgba(44, 160, 116, 0.08);
-            margin-bottom: 20px;
             position: relative;
             overflow: hidden;
         }
 
-        .hero-card::before {
+        .hero-card-inner::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 5px;
+            height: 4px;
             background: linear-gradient(90deg, #2CA074, #48D19F, #165D47);
         }
 
@@ -90,12 +96,18 @@
         }
 
         .content-card {
-            background: var(--card-bg);
+            background: #FFFFFF;
             border-radius: 18px;
-            padding: 20px 18px;
+            padding: 5px;
             margin-bottom: 16px;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-inner {
+            background: #EFFAF6;
+            border-radius: 13px;
+            padding: 18px 16px;
         }
 
         .section-header {
@@ -256,58 +268,72 @@
 
     <!-- Hero Card -->
     <div class="hero-card">
-        <div class="app-badge">
-            🏡 DIGITAL INDIA IN YOUR VILLAGE
+        <div class="hero-card-inner">
+            <div class="app-badge">
+                🏡 DIGITAL INDIA IN YOUR VILLAGE
+            </div>
+            <h1>Apna Gaon</h1>
+            <p class="hero-desc">
+                Your all-in-one local services, mandi rates, village news, and community platform. Connecting your village and block directly with trusted workers, shops, doctors, and neighbors.
+            </p>
         </div>
-        <h1>Apna Gaon</h1>
-        <p class="hero-desc">
-            Your all-in-one local services & rural directory platform. Connecting villages directly with trusted local workers, vendors, mandi rates, and essential services.
-        </p>
     </div>
 
     <!-- Our Mission -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">🌟</div>
-            <h2>Our Mission</h2>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">🌟</div>
+                <h2>Our Mission</h2>
+            </div>
+            <p>
+                Finding a rajmistri, electrician, plumber, tractor or car rental, doctor, kirana store, or wedding vendor on short notice can be challenging in rural areas.
+            </p>
+            <p>
+                <strong>Apna Gaon</strong> bridges this gap by bringing every block-level service, daily mandi rate, local news update, and village community feed into one simple app.
+            </p>
         </div>
-        <p>
-            Finding a tractor for rent, hiring a wedding caterer, booking tent house services, or locating skilled laborers and doctors on short notice can be challenging in rural areas.
-        </p>
-        <p>
-            <strong>Apna Gaon</strong> bridges this gap by directly connecting villagers with trusted local service providers with a single tap.
-        </p>
     </div>
 
     <!-- Key Features -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">⚡</div>
-            <h2>Key Features</h2>
-        </div>
-
-        <div class="feature-list">
-            <div class="feature-item">
-                <div class="feature-icon">✓</div>
-                <div class="feature-text">
-                    <span class="feature-title">Hyperlocal Services</span>
-                    Find everything in your village—tractor rentals, catering, tent houses, doctors, and skilled laborers.
-                </div>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">⚡</div>
+                <h2>Key Features</h2>
             </div>
 
-            <div class="feature-item">
-                <div class="feature-icon">✓</div>
-                <div class="feature-text">
-                    <span class="feature-title">One-Click Calling</span>
-                    Simply tap "Call Now" to open your phone dialer and connect directly with the vendor.
+            <div class="feature-list">
+                <div class="feature-item">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">
+                        <span class="feature-title">11+ Service Categories</span>
+                        Construction &amp; Mistri, Kisan Mandi, Transport &amp; Rentals, Health &amp; Medical, Shadi-Byah Wedding, Education, Legal &amp; Panchayat, Daily Food, Electronics, Fashion &amp; Lifestyle, and CSC / Daily Needs.
+                    </div>
                 </div>
-            </div>
 
-            <div class="feature-item">
-                <div class="feature-icon">✓</div>
-                <div class="feature-text">
-                    <span class="feature-title">Local Village Updates</span>
-                    Stay updated with village notices, daily Mandi crop market rates, and emergency numbers.
+                <div class="feature-item">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">
+                        <span class="feature-title">One-Click Calling &amp; Voice Search</span>
+                        Search in Hindi or English using voice or text, view provider photos &amp; details, and tap "Call Now" to connect directly with zero commission.
+                    </div>
+                </div>
+
+                <div class="feature-item">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">
+                        <span class="feature-title">Community Posts &amp; Village News</span>
+                        Sign in with Google to share local updates and photos, like and comment on community posts, and stay informed with block news and daily Mandi Bhav.
+                    </div>
+                </div>
+
+                <div class="feature-item">
+                    <div class="feature-icon">✓</div>
+                    <div class="feature-text">
+                        <span class="feature-title">Free Shop &amp; Service Registration</span>
+                        Register your shop, vehicle, clinic, or skilled service directly from the app so nearby villagers can find and contact you easily.
+                    </div>
                 </div>
             </div>
         </div>

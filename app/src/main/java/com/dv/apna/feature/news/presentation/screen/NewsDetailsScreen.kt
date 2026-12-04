@@ -93,7 +93,7 @@ fun NewsDetailsScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        text = news.title,
+                        text = com.dv.apna.core.theme.bilingualText(news.title),
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.ssp(),
@@ -132,7 +132,7 @@ fun NewsDetailsScreen(
                             border = BorderStroke(1.sdp(), Color(0xFF2CA074).copy(alpha = 0.3f))
                         ) {
                             Text(
-                                text = news.source,
+                                text = com.dv.apna.core.theme.bilingualText(news.source),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 11.ssp(),
                                     fontWeight = FontWeight.SemiBold
@@ -160,7 +160,7 @@ fun NewsDetailsScreen(
                     Spacer(modifier = Modifier.height(20.sdp()))
 
                     Text(
-                        text = news.description,
+                        text = com.dv.apna.core.theme.bilingualText(news.description),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 14.ssp(),
                             lineHeight = 22.ssp()
@@ -185,7 +185,7 @@ fun NewsDetailsScreen(
                         if (news.source.isNotBlank()) {
                             Spacer(modifier = Modifier.height(8.sdp()))
                             Text(
-                                text = "स्रोत: ${news.source}",
+                                text = com.dv.apna.core.theme.bilingualText("स्रोत: ${news.source}"),
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 11.ssp(),
                                     fontWeight = FontWeight.Medium

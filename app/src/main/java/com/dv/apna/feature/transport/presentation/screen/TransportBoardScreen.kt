@@ -87,70 +87,44 @@ fun TransportBoardScreen(
         }
     }
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MintGradientStart,
-                        MintGradientMiddle,
-                        MintGradientEnd
-                    )
-                )
-            )
+    val (transportCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("transport")
+    val heroImageUrl = transportCat?.iconUrl
+    val searchQueryState = remember { androidx.compose.runtime.mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+    val filteredServices = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = transportCat?.title?.takeIf { it.isNotBlank() } ?: stringResource(id = R.string.transport_rentals),
+        onBackClick = onNavigateBack,
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }) {
-            TransportTopBar(onBackClick = onNavigateBack)
-
-            if (state.services.isEmpty() && !state.isLoading) {
+        if (subCategories.isEmpty() && !state.isLoading) {
+            item {
                 AapanGavEmptyData(message = stringResource(id = R.string.no_records_found))
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(
-                        start = 16.sdp(), end = 16.sdp(), top = 1.sdp(), bottom = 80.sdp()
-                    ), verticalArrangement = Arrangement.spacedBy(12.sdp())
-                ) {
-                    items(state.services) { service ->
-                        TransportOptionCard(
-                            title = service.title.asString(),
-                            icon = painterResource(id = service.icon),
-                            onClick = {
-                                onEvent(
-                                    TransportEvent.CategoryClick(
-                                        service.categoryId, service.title.asString(context)
-                                    )
-                                )
-                            })
+            }
+        } else {
+            items(filteredServices.size) { index ->
+                val sub = filteredServices[index]
+                val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+                com.dv.apna.core.components.ServiceHubOptionCard(
+                    title = sub.title,
+                    subtitle = sub.subtitle.ifBlank { "Rentals & Transport" },
+                    imageUrl = subImg,
+                    fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.transport),
+                    onClick = {
+                        onEvent(TransportEvent.CategoryClick(sub.id, sub.title))
                     }
-                    item {
-                        BannerAdView(remoteConfigManager = remoteConfigManager)
-                    }
-                }
+                )
+            }
+            item {
+                BannerAdView(remoteConfigManager = remoteConfigManager)
             }
         }
     }
@@ -190,7 +164,11 @@ fun TransportTopBar(onBackClick: () -> Unit) {
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold, fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -202,7 +180,7 @@ fun TransportOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() }, indication = null
             ) { onClick() },
@@ -224,9 +202,12 @@ fun TransportOptionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -235,7 +216,7 @@ fun TransportOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -245,9 +226,13 @@ fun TransportOptionCard(
                     Text(
                         text = title, style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Medium, fontSize = 14.ssp()
-                        ), color = Color.Black
+                        ), color = Color.Black,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.sdp()))
 
                 Icon(
                     painter = painterResource(id = R.drawable.arrow_circle_right),

@@ -5,6 +5,8 @@ data class HardwareShopModel(
     val name: String = "",
     val address: String = "",
     val phone: String = "",
+    val details: String = "",
+    val image: String = "",
     val items: List<HardwareItemPrice> = emptyList()
 )
 

@@ -1,5 +1,6 @@
 package com.dv.apna.feature.legal_panchayat.data.mapper
 
+import com.dv.apna.core.utils.firstLocalizedNonBlank
 import com.dv.apna.core.utils.toLocalizedSafeString
 import com.dv.apna.feature.legal_panchayat.data.model.LegalPanchayatDto
 import com.dv.apna.feature.legal_panchayat.domain.model.LegalPanchayatDetails
@@ -11,9 +12,9 @@ fun LegalPanchayatDto.toDomain(languageCode: String): LegalPanchayatDetails {
         categoryId = categoryId ?: "",
         contact = contact ?: "",
         details = details.toLocalizedSafeString(languageCode),
-        location = address.toLocalizedSafeString(languageCode),
+        location = firstLocalizedNonBlank(languageCode, address, villageName),
         extraInfo = extraInfo.toLocalizedSafeString(languageCode),
-        image = image ?: "",
+        image = imageUrl.orEmpty(),
         villageId = villageId ?: ""
     )
 }

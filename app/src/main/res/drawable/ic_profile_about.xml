@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- #2CA074 circle with crisp italic 'i' transparent cutout -->
+    <path
+        android:fillColor="#FF2CA074"
+        android:fillType="evenOdd"
+        android:pathData="M24,1.0A23.0,23.0 0,1 1,23.99 1.0Z M26.2,10.2A2.8,2.8 0,1 0,26.2 15.8A2.8,2.8 0,1 0,26.2 10.2Z M18.2,21.8C18.5,20.8 20.6,19.4 23.8,19.4C26.0,19.4 27.3,20.5 26.8,22.8L24.2,33.8C24.0,34.7 24.4,35.1 25.1,35.1C26.0,35.1 27.2,34.5 28.0,33.8C28.5,33.4 29.2,33.7 29.0,34.5C28.2,36.7 25.6,38.4 22.8,38.4C20.2,38.4 18.8,37.0 19.4,34.4L22.0,23.8C22.2,23.0 21.8,22.5 21.0,22.5C20.1,22.5 19.3,22.8 18.7,23.1C18.2,23.3 17.9,22.5 18.2,21.8Z" />
+</vector>

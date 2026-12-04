@@ -2,6 +2,7 @@ package com.dv.apna.feature.home.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dv.apna.core.catalog.domain.repository.ServiceCatalogRepository
 import com.dv.apna.core.common.Resource
 import com.dv.apna.core.common.UiText
 import com.dv.apna.core.datastore.PreferenceManager
@@ -11,6 +12,7 @@ import com.dv.apna.feature.home.presentation.effect.HomeEffect
 import com.dv.apna.feature.home.presentation.event.HomeEvent
 import com.dv.apna.feature.home.presentation.state.HomeState
 import com.dv.apna.feature.language.domain.usecase.GetVillagesUseCase
+import com.dv.apna.feature.profile.data.UserProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -37,10 +39,17 @@ import kotlinx.coroutines.flow.flowOf
 class HomeViewModel @Inject constructor(
     private val getBannersUseCase: GetBannersUseCase,
     private val getVillagesUseCase: GetVillagesUseCase,
+    private val serviceCatalogRepository: ServiceCatalogRepository,
+    private val userProfileRepository: UserProfileRepository,
     private val preferenceManager: PreferenceManager
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(HomeState())
+    private val _state = MutableStateFlow(
+        HomeState(
+            isCategoriesLoading = !serviceCatalogRepository.hasLoadedCategories,
+            serviceCategories = serviceCatalogRepository.categories.value
+        )
+    )
     val state = _state.asStateFlow()
 
     private val _effect = MutableSharedFlow<HomeEffect>()
@@ -50,7 +59,33 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeVillage()
+        observeUserProfile()
+        observeServiceCatalog()
         fetchBanners()
+    }
+
+    private fun observeServiceCatalog() {
+        viewModelScope.launch {
+            serviceCatalogRepository.observeCategories().collectLatest { categories ->
+                _state.update {
+                    it.copy(
+                        serviceCategories = categories,
+                        isCategoriesLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeUserProfile() {
+        viewModelScope.launch {
+            userProfileRepository.syncProfileFromCloud()
+        }
+        viewModelScope.launch {
+            preferenceManager.userProfile.collectLatest { profile ->
+                _state.update { it.copy(userProfile = profile) }
+            }
+        }
     }
 
     private fun observeVillage() {
@@ -98,17 +133,15 @@ class HomeViewModel @Inject constructor(
             ) { villageId, languageCode ->
                 villageId to languageCode
             }.flatMapLatest { (villageId, _) ->
-                if (villageId != null) {
-                    getBannersUseCase(villageId)
-                } else {
-                    flowOf(Resource.Error("Village not selected"))
-                }
+                val blockId = PreferenceManager.resolveBlockId(villageId)
+                getBannersUseCase(blockId)
             }.collectLatest { result ->
                 when (result) {
                     is Resource.Success<*> -> {
                         _state.update {
                             it.copy(
                                 isLoading = false,
+                                error = null,
                                 banners = result.data as? List<BannerModel> ?: emptyList()
                             )
                         }
@@ -122,7 +155,7 @@ class HomeViewModel @Inject constructor(
                         _state.update { it.copy(isLoading = false, error = errorMessage) }
                     }
                     is Resource.Loading<*> -> {
-                        _state.update { it.copy(isLoading = true) }
+                        _state.update { it.copy(isLoading = true, error = null) }
                     }
                 }
             }
@@ -132,6 +165,16 @@ class HomeViewModel @Inject constructor(
     fun onEvent(event: HomeEvent) {
         when (event) {
             is HomeEvent.Refresh -> fetchBanners()
+            is HomeEvent.UpdateProfileAvatar -> {
+                viewModelScope.launch {
+                    userProfileRepository.uploadAndSaveAvatar(event.uri)
+                }
+            }
+            HomeEvent.ClearProfileOnLogout -> {
+                viewModelScope.launch {
+                    userProfileRepository.clearLocalProfile()
+                }
+            }
         }
     }
 }

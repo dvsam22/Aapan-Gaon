@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.dv.apna.core.ads.AdManager
 import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.navigation.Route
@@ -51,7 +52,35 @@ fun NavGraphBuilder.mandiNavGraph(
                 } else {
                     navController.navigate(Route.LocalBuyers)
                 }
+            },
+            onNavigateToCategory = { categoryId, title ->
+                if (activity != null) {
+                    adManager.showInterstitialAd(activity) { navController.navigate(Route.MandiCategory(categoryId, title)) }
+                } else {
+                    navController.navigate(Route.MandiCategory(categoryId, title))
+                }
             }
+        )
+    }
+
+    composable<Route.MandiCategory> { backStackEntry ->
+        val route: Route.MandiCategory = backStackEntry.toRoute()
+        val viewModel: MandiViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(route.categoryId) {
+            viewModel.loadCategory(route.categoryId)
+        }
+        LocalBuyersScreen(
+            state = state.copy(
+                localBuyers = state.categoryBuyers,
+                isLocalBuyersLoading = state.isCategoryLoading
+            ),
+            onEvent = viewModel::onEvent,
+            effect = viewModel.effect,
+            remoteConfigManager = remoteConfigManager,
+            onNavigateBack = { navController.popBackStack() },
+            customTitle = route.title,
+            categoryId = route.categoryId
         )
     }
 

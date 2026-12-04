@@ -21,3 +21,15 @@ val Gray = Color(0xFF707971)
 val LightGray = Color(0xFFEBF5F0)
 val ErrorRed = Color(0xFFBA1A1A)
 
+// Auth / Redesign CSS Palette Tokens
+val AuthBackground = Color(0xFFEDF1F3)
+val AuthGlowGreen = Color(0xFF38C792)
+val AuthLinkGreen = Color(0xFF2CA074)
+val AuthGoogleBorder = Color(0xFFEFF0F6)
+val AuthGoogleText = Color(0xFF1A1C1E)
+val AuthGoogleBlue = Color(0xFF4285F4)
+val AuthGoogleGreen = Color(0xFF34A853)
+val AuthGoogleYellow = Color(0xFFFBBC05)
+val AuthGoogleRed = Color(0xFFEB4335)
+val AuthOtpFilledBg = Color(0xFFEFFAF6)
+

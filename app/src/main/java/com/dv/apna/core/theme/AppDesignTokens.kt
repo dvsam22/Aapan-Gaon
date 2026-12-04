@@ -4,9 +4,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import com.dv.apna.R
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
@@ -29,6 +33,34 @@ val NotoSansHindi = FontFamily(
     Font(R.font.noto_sans_bold, FontWeight.Bold),
     Font(R.font.noto_sans_extra_bold, FontWeight.ExtraBold)
 )
+
+/**
+ * Renders Devanagari runs with [NotoSansHindi] and Latin/digit runs with [Poppins]
+ * so mixed Hindi + English labels look crisp and modern regardless of app locale.
+ */
+fun bilingualText(text: String): AnnotatedString = buildAnnotatedString {
+    if (text.isEmpty()) return@buildAnnotatedString
+    var index = 0
+    while (index < text.length) {
+        val startIsDeva = text[index] in '\u0900'..'\u097F'
+        var end = index + 1
+        while (end < text.length) {
+            val ch = text[end]
+            val isDeva = ch in '\u0900'..'\u097F'
+            if (isDeva == startIsDeva || ch == ' ') {
+                end++
+            } else {
+                break
+            }
+        }
+        val segment = text.substring(index, end)
+        val family = if (startIsDeva) NotoSansHindi else Poppins
+        withStyle(SpanStyle(fontFamily = family)) {
+            append(segment)
+        }
+        index = end
+    }
+}
 
 private val defaultTypography = Typography()
 

@@ -23,7 +23,7 @@
     },
     "ad_show_probability": {
       "defaultValue": {
-        "value": "1.0"
+        "value": "0.5"
       },
       "description": "Probability threshold (0.0 to 1.0) for displaying Interstitial Ads",
       "valueType": "NUMBER"

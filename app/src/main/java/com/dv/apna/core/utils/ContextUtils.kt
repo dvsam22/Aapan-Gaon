@@ -103,13 +103,5 @@ fun Context.openMap(location: String, lat: Double = 0.0, lng: Double = 0.0) {
 }
 
 fun Context.getHtmlAssetUrl(baseName: String): String {
-    val language = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        resources.configuration.locales[0].language
-    } else {
-        @Suppress("DEPRECATION")
-        resources.configuration.locale.language
-    }
-    val isHindi = language.equals("hi", ignoreCase = true)
-    val suffix = if (isHindi) "_hi.html" else ".html"
-    return "file:///android_asset/${baseName}${suffix}"
+    return "file:///android_asset/${baseName}.html"
 }

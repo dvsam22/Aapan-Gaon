@@ -235,12 +235,16 @@ fun NewsTopBar(title: String, onBackClick: () -> Unit) {
         }
 
         Text(
-            text = title,
+            text = com.dv.apna.core.theme.bilingualText(title),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -281,7 +285,7 @@ fun NewsItemCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = news.title,
+                    text = com.dv.apna.core.theme.bilingualText(news.title),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.ssp(),
@@ -295,7 +299,7 @@ fun NewsItemCard(
                 Spacer(modifier = Modifier.height(4.sdp()))
 
                 Text(
-                    text = news.description,
+                    text = com.dv.apna.core.theme.bilingualText(news.description),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 10.ssp(),
                         color = Color.Gray
@@ -324,7 +328,7 @@ fun NewsItemCard(
                     if (news.source.isNotBlank()) {
                         Spacer(modifier = Modifier.width(8.sdp()))
                         Text(
-                            text = "•  ${news.source}",
+                            text = com.dv.apna.core.theme.bilingualText("•  ${news.source}"),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 10.ssp(),
                                 fontWeight = FontWeight.Medium,

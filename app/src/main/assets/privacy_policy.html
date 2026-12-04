@@ -39,22 +39,28 @@
         .hero-card {
             background: #FFFFFF;
             border-radius: 20px;
-            padding: 22px 18px;
+            padding: 5px;
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            margin-bottom: 18px;
+        }
+
+        .hero-card-inner {
+            background: #EFFAF6;
+            border-radius: 15px;
+            padding: 20px 16px;
             text-align: center;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 10px 30px rgba(44, 160, 116, 0.08);
-            margin-bottom: 20px;
             position: relative;
             overflow: hidden;
         }
 
-        .hero-card::before {
+        .hero-card-inner::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 5px;
+            height: 4px;
             background: linear-gradient(90deg, #2CA074, #48D19F, #165D47);
         }
 
@@ -90,12 +96,18 @@
         }
 
         .content-card {
-            background: var(--card-bg);
+            background: #FFFFFF;
             border-radius: 18px;
-            padding: 20px 18px;
+            padding: 5px;
             margin-bottom: 16px;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-inner {
+            background: #EFFAF6;
+            border-radius: 13px;
+            padding: 18px 16px;
         }
 
         .section-header {
@@ -194,49 +206,65 @@
 
     <!-- Hero Card -->
     <div class="hero-card">
-        <div class="app-badge">
-            🔒 PRIVACY & SECURITY
+        <div class="hero-card-inner">
+            <div class="app-badge">
+                🔒 PRIVACY & SECURITY
+            </div>
+            <h1>Privacy Policy</h1>
+            <div class="update-tag">गोपनीयता नीति • Last Updated: December 2026</div>
         </div>
-        <h1>Privacy Policy</h1>
-        <div class="update-tag">गोपनीयता नीति • Last Updated: July 2026</div>
     </div>
 
     <!-- Intro -->
     <div class="content-card">
-        <p>
-            Welcome to <strong>Apna Gaon</strong>. We are deeply committed to protecting the privacy and data security of our village community members and local service providers.
-        </p>
+        <div class="card-inner">
+            <p>
+                Welcome to <strong>Apna Gaon</strong>. We are committed to protecting the privacy and data security of our village community members, users, and local service providers.
+            </p>
+        </div>
     </div>
 
-    <!-- Permissions -->
+    <!-- Information We Collect -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">🔑</div>
-            <h2>Device Permissions We Use</h2>
-        </div>
-        <p>
-            To keep our application lightweight and secure, we only request the essential permissions required to deliver local services:
-        </p>
-
-        <div class="permission-box">
-            <div class="permission-item">
-                <div class="permission-title">📞 Direct Phone Call Permission</div>
-                <div class="permission-desc">
-                    Allows you to tap "Call Now" on any vendor or doctor card to open your phone's native dialer directly. We <strong>never</strong> record or store your calls.
-                </div>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">🔑</div>
+                <h2>Information &amp; Permissions We Use</h2>
             </div>
+            <p>
+                We only collect and request permissions needed to provide core app features:
+            </p>
 
-            <div class="permission-item">
-                <div class="permission-title">🔔 Push Notifications Permission</div>
-                <div class="permission-desc">
-                    Used strictly to send you important village notices, emergency updates, and Mandi market crop rates.
+            <div class="permission-box">
+                <div class="permission-item">
+                    <div class="permission-title">🔐 Google Sign-In &amp; Account Profile</div>
+                    <div class="permission-desc">
+                        When you sign in with Google, we receive your name, email address, and profile photo to create your Apna Gaon account, display your profile, and let you publish posts and comments.
+                    </div>
                 </div>
-            </div>
 
-            <div class="permission-item">
-                <div class="permission-title">📋 Vendor Directory Profile</div>
-                <div class="permission-desc">
-                    If you register as a vendor (Tractor Owner, Decorator, Doctor, etc.), your Name, Mobile Number, and Village are listed so nearby users can call you.
+                <div class="permission-item">
+                    <div class="permission-title">📝 Community Posts &amp; Media</div>
+                    <div class="permission-desc">
+                        Posts, photos, comments, likes, and content reports you submit are stored securely using Google Firebase so your block community can view and interact with them.
+                    </div>
+                </div>
+
+                <div class="permission-item">
+                    <div class="permission-title">📋 Service &amp; Business Directory Profile</div>
+                    <div class="permission-desc">
+                        If you register a shop or service, your Business/Your Name, Category, Village Name, Mobile Number, Details, and optional Photo are stored for admin verification and displayed publicly once approved.
+                    </div>
+                </div>
+
+                <div class="permission-item">
+                    <div class="permission-title">📞 Direct Phone Call, Voice &amp; Photos</div>
+                    <div class="permission-desc">
+                        • <strong>Phone Dialer:</strong> Opens your dialer when tapping Call; we <strong>never</strong> record or store calls.<br>
+                        • <strong>Microphone:</strong> Used only when you tap Voice Search or Voice Note.<br>
+                        • <strong>Photos/Gallery:</strong> Accessed only when you choose an image for your profile, post, or business listing.<br>
+                        • <strong>Push Notifications:</strong> Used for village alerts, news, and Mandi updates.
+                    </div>
                 </div>
             </div>
         </div>
@@ -244,34 +272,41 @@
 
     <!-- Data Use & Sharing -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">🛡️</div>
-            <h2>Data Protection & Sharing</h2>
-        </div>
-        <p>
-            <strong>No Third-Party Data Selling:</strong> We do not sell, trade, or share user data with any marketing companies or advertising networks.
-        </p>
-        <p>
-            <strong>Public Business Directory:</strong> Only information explicitly submitted by service providers (such as business phone numbers) is shown publicly in the directory.
-        </p>
-        <div class="highlight-badge">
-            ✅ Zero unwanted ads • Zero tracking cookies
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">🛡️</div>
+                <h2>Data Protection, Firebase &amp; Ads</h2>
+            </div>
+            <p>
+                <strong>No Data Selling:</strong> We never sell your personal information to third parties.
+            </p>
+            <p>
+                <strong>Trusted Services:</strong> We use Google Firebase (Authentication, Cloud Firestore, Storage, Analytics, and Crashlytics) to run the app reliably, and Google AdMob to display relevant ads that support free access to Apna Gaon.
+            </p>
+            <p>
+                <strong>Account &amp; Data Deletion:</strong> You can request deletion of your account or listed business details at any time by contacting our support team below.
+            </p>
+            <div class="highlight-badge">
+                ✅ Secure Firebase Storage • User-Controlled Listings
+            </div>
         </div>
     </div>
 
     <!-- Contact Support -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">📧</div>
-            <h2>Privacy Support</h2>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">📧</div>
+                <h2>Privacy Support</h2>
+            </div>
+            <p>
+                If you have questions about your privacy or wish to update your listed business information, contact us at:
+            </p>
+            <p>
+                <strong>Email:</strong> <a href="mailto:apnagaon56@gmail.com" style="color: var(--primary); text-decoration: none; font-weight: 600;">apnagaon56@gmail.com</a><br>
+                <strong>Helpline:</strong> <a href="tel:+918418931780" style="color: var(--primary); text-decoration: none;">+91 8418931780</a> | <a href="tel:+918534864222" style="color: var(--primary); text-decoration: none;">+91 8534864222</a>
+            </p>
         </div>
-        <p>
-            If you have questions about your privacy or wish to update your listed business information, contact us at:
-        </p>
-        <p>
-            <strong>Email:</strong> <a href="mailto:apnagaon56@gmail.com" style="color: var(--primary); text-decoration: none; font-weight: 600;">apnagaon56@gmail.com</a><br>
-            <strong>Helpline:</strong> <a href="tel:+918418931780" style="color: var(--primary); text-decoration: none;">+91 8418931780</a> | <a href="tel:+918534864222" style="color: var(--primary); text-decoration: none;">+91 8534864222</a>
-        </p>
     </div>
 
     <!-- Footer -->

@@ -5,9 +5,11 @@ data class FamilyFunctionDto(
     val name: Any? = null,
     val contact: String? = null,
     val categoryId: String? = null,
+    val details: Any? = null,
     val startingPrice: Any? = null,
     val services: Any? = null,
     val address: Any? = null,
-    val image: String? = null,
+    val villageName: Any? = null,
+    val imageUrl: String? = null,
     val villageId: String? = null
 )

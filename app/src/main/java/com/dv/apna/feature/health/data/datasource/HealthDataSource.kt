@@ -10,10 +10,25 @@ class HealthDataSource @Inject constructor(
 ) : FirestoreDataSource(firestore) {
 
     suspend fun getHealthData(villageId: String, categoryId: String): List<HealthDto> {
-        return fetchBlockDocuments(
+        val categoryIds = when (categoryId) {
+            "general_physician" -> listOf("general_physician", "doctors")
+            "doctor", "doctors" -> listOf(
+                "doctor",
+                "doctors",
+                "general_physician",
+                "eye_specialist",
+                "dentist",
+                "gynecologist",
+                "child_specialist",
+                "animal_doctor"
+            )
+            "hospital", "hospitals" -> listOf("hospital", "hospitals")
+            else -> listOf(categoryId)
+        }
+        return fetchBlockDocumentsByCategories(
             locationId = villageId,
             subCollection = "health",
-            categoryId = categoryId
+            categoryIds = categoryIds
         ).mapNotNull { doc ->
             doc.toObject(HealthDto::class.java)?.copy(id = doc.id)
         }

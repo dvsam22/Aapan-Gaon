@@ -10,11 +10,19 @@ class TransportDataSource @Inject constructor(
 ) : FirestoreDataSource(firestore) {
 
     suspend fun getTransportData(villageId: String, categoryId: String): List<TransportDto> {
-        return fetchBlockDocuments(
-            locationId = villageId,
-            subCollection = "transport",
-            categoryId = categoryId
-        ).mapNotNull { doc ->
+        val docs = when (categoryId) {
+            "vehicle_repair" -> fetchBlockDocumentsByCategories(
+                locationId = villageId,
+                subCollection = "transport",
+                categoryIds = listOf("vehicle_repair", "two_wheeler_repair", "four_wheeler_repair")
+            )
+            else -> fetchBlockDocuments(
+                locationId = villageId,
+                subCollection = "transport",
+                categoryId = categoryId
+            )
+        }
+        return docs.mapNotNull { doc ->
             doc.toObject(TransportDto::class.java)?.copy(id = doc.id)
         }
     }

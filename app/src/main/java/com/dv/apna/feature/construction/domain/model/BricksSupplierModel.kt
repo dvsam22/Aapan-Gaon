@@ -5,6 +5,8 @@ data class BricksSupplierModel(
     val name: String = "",
     val address: String = "",
     val phone: String = "",
+    val details: String = "",
+    val image: String = "",
     val brickTypes: List<BrickTypePrice> = emptyList()
 )
 

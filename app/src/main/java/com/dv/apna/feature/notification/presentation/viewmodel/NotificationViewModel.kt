@@ -53,10 +53,10 @@ class NotificationViewModel @Inject constructor(
     private fun loadNotifications() {
         loadJob?.cancel()
         loadJob = combine(
-            preferenceManager.villageId.filterNotNull(),
+            preferenceManager.villageId,
             preferenceManager.languageCode
         ) { villageId, _ ->
-            villageId
+            PreferenceManager.resolveBlockId(villageId)
         }.flatMapLatest { villageId ->
                 getNotificationDataUseCase(villageId)
             }

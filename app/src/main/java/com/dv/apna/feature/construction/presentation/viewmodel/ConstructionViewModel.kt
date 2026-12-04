@@ -54,6 +54,16 @@ class ConstructionViewModel @Inject constructor() : ViewModel() {
                     _effect.emit(ConstructionEffect.NavigateToShuttering)
                 }
             }
+            is ConstructionEvent.CategoryClick -> {
+                viewModelScope.launch {
+                    _effect.emit(ConstructionEffect.NavigateToCategory(event.categoryId, event.title))
+                }
+            }
+            is ConstructionEvent.WorkerCategoryClick -> {
+                viewModelScope.launch {
+                    _effect.emit(ConstructionEffect.NavigateToWorkerCategory(event.labourCategoryId))
+                }
+            }
         }
     }
 }

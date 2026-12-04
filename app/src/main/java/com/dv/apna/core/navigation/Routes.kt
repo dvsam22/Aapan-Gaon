@@ -10,19 +10,28 @@ sealed interface Route {
     ) : Route
 
     @Serializable
-    data object Language : Route
-
-    @Serializable
-    data object ChangeLanguage : Route
-
-    @Serializable
     data object ChangeVillage : Route
+
+    @Serializable
+    data object Login : Route
 
     @Serializable
     data object MainGraph : Route
 
     @Serializable
     data object Home : Route
+
+    @Serializable
+    data object Posts : Route
+
+    @Serializable
+    data object CreatePost : Route
+
+    @Serializable
+    data object ReportPost : Route
+
+    @Serializable
+    data object EditProfile : Route
 
     @Serializable
     data object Health : Route
@@ -37,6 +46,9 @@ sealed interface Route {
     data object Pharmacy : Route
 
     @Serializable
+    data class HealthCategory(val categoryId: String, val title: String) : Route
+
+    @Serializable
     data object Ambulance : Route
 
     @Serializable
@@ -46,19 +58,37 @@ sealed interface Route {
     data object Mandi : Route
 
     @Serializable
-    data object CropDoctor : Route
-
-    @Serializable
-    data object KyaBanega : Route
-
-    @Serializable
-    data object RationCalculator : Route
-
-    @Serializable
     data object TodayMarket : Route
 
     @Serializable
     data object LocalBuyers : Route
+
+    @Serializable
+    data class MandiCategory(val categoryId: String, val title: String) : Route
+
+    @Serializable
+    data object DailyFood : Route
+
+    @Serializable
+    data class DailyFoodCategory(val categoryId: String, val title: String) : Route
+
+    @Serializable
+    data object Electronic : Route
+
+    @Serializable
+    data class ElectronicCategory(val categoryId: String, val title: String) : Route
+
+    @Serializable
+    data object Fashion : Route
+
+    @Serializable
+    data class FashionCategory(val categoryId: String, val title: String) : Route
+
+    @Serializable
+    data object OtherDailyNeeds : Route
+
+    @Serializable
+    data class OtherDailyNeedsCategory(val categoryId: String, val title: String) : Route
 
     @Serializable
     data object Construction : Route
@@ -74,9 +104,6 @@ sealed interface Route {
 
     @Serializable
     data class ConstructionDetail(val categoryId: String, val title: String) : Route
-
-    @Serializable
-    data object LabourBoard : Route
 
     @Serializable
     data class LabourDetails(val category: String) : Route
@@ -134,4 +161,15 @@ sealed interface Route {
 
     @Serializable
     data object AddBusiness : Route
+
+    @Serializable
+    data class DynamicHub(val categoryId: String, val title: String) : Route
+
+    @Serializable
+    data class DynamicServiceList(
+        val categoryId: String,
+        val subCategoryId: String,
+        val title: String,
+        val collectionName: String? = null
+    ) : Route
 }

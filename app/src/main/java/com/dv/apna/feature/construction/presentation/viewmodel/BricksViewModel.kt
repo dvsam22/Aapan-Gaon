@@ -49,10 +49,10 @@ class BricksViewModel @Inject constructor(
     private fun loadSuppliers() {
         loadJob?.cancel()
         loadJob = combine(
-            preferenceManager.villageId.filterNotNull(),
+            preferenceManager.villageId,
             preferenceManager.languageCode
         ) { villageId, _ ->
-            villageId
+            PreferenceManager.resolveBlockId(villageId)
         }.flatMapLatest { villageId ->
                 getBricksSuppliersUseCase(villageId)
             }

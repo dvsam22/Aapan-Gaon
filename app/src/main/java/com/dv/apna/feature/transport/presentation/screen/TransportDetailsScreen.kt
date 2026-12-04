@@ -50,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Brush
 import com.dv.apna.core.ads.BannerAdView
 import com.dv.apna.core.components.AapanGavSearchBar
+import com.dv.apna.core.components.StandardServiceCard
 import com.dv.apna.core.components.PaginationLoadMoreFooter
 import com.dv.apna.core.components.rememberPaginationState
 import com.dv.apna.core.config.RemoteConfigManager
@@ -93,103 +94,50 @@ fun TransportDetailsScreen(
     }
     val pagination = rememberPaginationState(items = filteredTransportDetails)
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val heroImageUrl = com.dv.apna.core.components.rememberSubCategoryImageUrl("transport", state.selectedCategory)
+    val dynamicTitle = com.dv.apna.core.components.rememberSubCategoryTitle("transport", state.selectedCategory)
+    val title = dynamicTitle ?: state.selectedCategoryTitle?.asString() ?: state.selectedCategory
+
+    com.dv.apna.core.components.ServiceDetailsScaffold(
+        title = stringResource(id = R.string.details_title, title),
+        availableCount = filteredTransportDetails.size,
+        onBackClick = { onEvent(TransportEvent.BackClick) },
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = {
+            searchQuery = it
+            pagination.reset()
+        },
+        isLoading = state.isLoading,
+        isEmpty = filteredTransportDetails.isEmpty() && state.error == null,
+        emptyMessage = if (searchQuery.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_vehicles_found),
+        errorMessage = state.error?.asString(),
+        onRetry = { /* Refresh handled upstream */ },
+        listState = pagination.listState,
+        skeletonContent = { TransportSkeleton() }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            val title = state.selectedCategoryTitle?.asString() ?: state.selectedCategory
-            TransportDetailsTopBar(
-                title = stringResource(id = R.string.details_title, title),
-                availableCount = filteredTransportDetails.size,
-                onBackClick = { onEvent(TransportEvent.BackClick) }
+        itemsIndexed(
+            items = pagination.visibleItems,
+            key = { index, transport -> if (transport.id.isNotBlank()) transport.id else "${transport.name}_$index" }
+        ) { _, transport ->
+            TransportVehicleCard(
+                transport = transport,
+                fallbackImageUrl = heroImageUrl,
+                onCallClick = { onEvent(TransportEvent.CallClick(transport.contact)) }
             )
-
-            AapanGavSearchBar(
-                query = searchQuery,
-                onQueryChange = {
-                    searchQuery = it
-                    pagination.reset()
-                }
-            )
-
-            if (state.isLoading) {
-                TransportSkeleton()
-            } else {
-                if (filteredTransportDetails.isEmpty() && state.error == null) {
-                    AapanGavEmptyData(
-                        message = if (searchQuery.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_vehicles_found)
-                    )
-                } else {
-                    LazyColumn(
-                        state = pagination.listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.sdp(),
-                            end = 16.sdp(),
-                            top = 1.sdp(),
-                            bottom = 80.sdp()
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.sdp())
-                    ) {
-                        itemsIndexed(
-                            items = pagination.visibleItems,
-                            key = { index, transport -> if (transport.id.isNotBlank()) transport.id else "${transport.name}_$index" }
-                        ) { index, transport ->
-                            TransportVehicleCard(
-                                transport = transport,
-                                onCallClick = { onEvent(TransportEvent.CallClick(transport.contact)) }
-                            )
-                        }
-                        if (pagination.hasMore) {
-                            item(key = "pagination_load_more") {
-                                PaginationLoadMoreFooter(
-                                    shownCount = pagination.visibleItems.size,
-                                    totalCount = pagination.totalCount,
-                                    nextBatchCount = pagination.nextBatchCount,
-                                    onLoadMore = pagination.loadMore
-                                )
-                            }
-                        }
-                        item(key = "banner_ad_item") {
-                            BannerAdView(remoteConfigManager = remoteConfigManager)
-                        }
-                    }
-                }
+        }
+        if (pagination.hasMore) {
+            item(key = "pagination_load_more") {
+                PaginationLoadMoreFooter(
+                    shownCount = pagination.visibleItems.size,
+                    totalCount = pagination.totalCount,
+                    nextBatchCount = pagination.nextBatchCount,
+                    onLoadMore = pagination.loadMore
+                )
             }
         }
-
-        if (state.error != null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AapanGavErrorScreen(message = state.error.asString(), onRetry = { /* TODO: Refresh */ })
-            }
+        item(key = "banner_ad_item") {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -229,7 +177,9 @@ fun TransportDetailsTopBar(
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 46.sdp()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -238,7 +188,9 @@ fun TransportDetailsTopBar(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.ssp()
                 ),
-                color = Color.Black
+                color = Color.Black,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
                 text = stringResource(id = R.string.available, availableCount),
@@ -254,137 +206,18 @@ fun TransportDetailsTopBar(
 @Composable
 fun TransportVehicleCard(
     transport: TransportDetails,
+    fallbackImageUrl: String? = null,
     onCallClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.sdp(),
-                shape = RoundedCornerShape(15.sdp()),
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.3f),
-                spotColor = Color.Black.copy(alpha = 0.3f)
-            ),
-        shape = RoundedCornerShape(15.sdp()),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.sdp(), Color(0xFF2CA074).copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.sdp())
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(50.sdp()),
-                    shape = RoundedCornerShape(12.sdp()),
-                    color = Color(0xFFEEF7F6),
-                    border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(32.sdp()),
-                            tint = Color(0xFF38C792)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.sdp()))
-
-                Column {
-                    Text(
-                        text = transport.name,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.Black
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.sdp()),
-                            tint = Color(0xFF2CA074)
-                        )
-                        Spacer(modifier = Modifier.width(4.sdp()))
-                        Text(
-                            text = transport.location,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(),
-                                color = Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.receipt),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.sdp()),
-                    tint = Color(0xFF2CA074)
-                )
-                Spacer(modifier = Modifier.width(8.sdp()))
-                Text(
-                    text = stringResource(id = R.string.vehicle_type_label),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.ssp()
-                    ),
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.width(4.sdp()))
-                Text(
-                    text = transport.vehicleType,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.ssp(),
-                        color = Color.Black.copy(alpha = 0.7f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Button(
-                onClick = onCallClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.sdp()),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38C792)),
-                shape = RoundedCornerShape(27.sdp()),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.iv_call),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.sdp()),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Text(
-                        text = stringResource(id = R.string.call_now),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.White
-                    )
-                }
-            }
-        }
-    }
+    StandardServiceCard(
+        name = transport.name,
+        village = transport.location,
+        detailsNote = transport.vehicleType,
+        iconVector = Icons.Default.Person,
+        imageUrl = transport.image,
+        fallbackImageUrl = fallbackImageUrl,
+        onCallClick = onCallClick
+    )
 }
 
 @Preview(showBackground = true)

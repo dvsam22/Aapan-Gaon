@@ -8,7 +8,9 @@ data class MandiState(
     val isLoading: Boolean = true,
     val isMarketPricesLoading: Boolean = true,
     val isLocalBuyersLoading: Boolean = true,
+    val isCategoryLoading: Boolean = false,
     val marketPrices: List<MarketPriceModel> = emptyList(),
     val localBuyers: List<LocalBuyerModel> = emptyList(),
+    val categoryBuyers: List<LocalBuyerModel> = emptyList(),
     val error: UiText? = null
 )

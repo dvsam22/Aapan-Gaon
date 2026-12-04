@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.dv.apna.R
 import com.dv.apna.core.ads.AdManager
 import com.dv.apna.core.config.RemoteConfigManager
@@ -78,7 +79,37 @@ fun NavGraphBuilder.healthNavGraph(
                     navController.navigate(Route.Police)
                 }
             },
-            onDialPhone = { phone -> context.dial(phone) }
+            onDialPhone = { phone -> context.dial(phone) },
+            onNavigateToCategory = { categoryId, title ->
+                if (activity != null) {
+                    adManager.showInterstitialAd(activity) { navController.navigate(Route.HealthCategory(categoryId, title)) }
+                } else {
+                    navController.navigate(Route.HealthCategory(categoryId, title))
+                }
+            }
+        )
+    }
+
+    composable<Route.HealthCategory> { backStackEntry ->
+        val route: Route.HealthCategory = backStackEntry.toRoute()
+        val viewModel: HealthViewModel = hiltViewModel()
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        androidx.compose.runtime.LaunchedEffect(route.categoryId) {
+            viewModel.loadCategory(route.categoryId)
+        }
+        DoctorScreen(
+            state = state.copy(
+                doctors = state.categoryDoctors,
+                isLoading = state.isCategoryLoading
+            ),
+            onEvent = viewModel::onEvent,
+            effect = viewModel.effect,
+            remoteConfigManager = remoteConfigManager,
+            onNavigateBack = { navController.popBackStack() },
+            onDialPhone = { phone -> context.dial(phone) },
+            customTitle = route.title,
+            categoryId = route.categoryId
         )
     }
 

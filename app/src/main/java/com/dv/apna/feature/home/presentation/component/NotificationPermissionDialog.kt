@@ -177,7 +177,7 @@ fun NotificationPermissionDialog(
 
                         // Subtitle
                         Text(
-                            text = stringResource(id = R.string.notif_dialog_subtitle),
+                            text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.notif_dialog_subtitle)),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 12.ssp(),
                                 color = TextMuted
@@ -224,7 +224,7 @@ fun NotificationPermissionDialog(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.sdp()),
+                                .height(40.sdp()),
                             shape = RoundedCornerShape(27.sdp()),
                             contentPadding = PaddingValues(horizontal = 12.sdp(), vertical = 0.sdp()),
                             colors = ButtonDefaults.buttonColors(containerColor = BrandGreen)
@@ -244,7 +244,7 @@ fun NotificationPermissionDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(44.sdp()),
+                                .height(40.sdp()),
                             shape = RoundedCornerShape(27.sdp()),
                             contentPadding = PaddingValues(horizontal = 12.sdp(), vertical = 0.sdp()),
                             border = BorderStroke(1.sdp(), BrandGreen),

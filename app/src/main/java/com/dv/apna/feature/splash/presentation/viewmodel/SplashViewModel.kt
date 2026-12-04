@@ -9,6 +9,7 @@ import com.dv.apna.core.navigation.Route
 import com.dv.apna.feature.splash.presentation.effect.SplashEffect
 import com.dv.apna.feature.splash.presentation.state.SplashState
 import com.dv.apna.feature.splash.presentation.event.SplashEvent
+import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,6 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val preferenceManager: PreferenceManager,
+    private val firebaseAuth: FirebaseAuth,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -39,9 +41,11 @@ class SplashViewModel @Inject constructor(
         viewModelScope.launch {
             // Wait for animations to complete (1200ms) + 1 second additional delay
             delay(2200)
-            val villageId = preferenceManager.villageId.first()
-            
-            // Extract from type-safe Route arguments
+            if (firebaseAuth.currentUser == null) {
+                _effect.emit(SplashEffect.NavigateToLogin)
+                return@launch
+            }
+
             val splashRoute = try { 
                 savedStateHandle.toRoute<Route.Splash>() 
             } catch (e: Exception) { 
@@ -51,16 +55,12 @@ class SplashViewModel @Inject constructor(
             val notificationId = splashRoute?.notificationId
             val notificationType = splashRoute?.notificationType
 
-            if (villageId != null) {
-                if (notificationType?.lowercase() == "home" || notificationType?.lowercase() == "bounce") {
-                    _effect.emit(SplashEffect.NavigateToHome)
-                } else if (!notificationId.isNullOrBlank() || !notificationType.isNullOrBlank()) {
-                    _effect.emit(SplashEffect.NavigateToNotificationDetails(notificationId ?: "", notificationType))
-                } else {
-                    _effect.emit(SplashEffect.NavigateToHome)
-                }
+            if (notificationType?.lowercase() == "home" || notificationType?.lowercase() == "bounce") {
+                _effect.emit(SplashEffect.NavigateToHome)
+            } else if (!notificationId.isNullOrBlank() || !notificationType.isNullOrBlank()) {
+                _effect.emit(SplashEffect.NavigateToNotificationDetails(notificationId ?: "", notificationType))
             } else {
-                _effect.emit(SplashEffect.NavigateToLanguage)
+                _effect.emit(SplashEffect.NavigateToHome)
             }
         }
     }

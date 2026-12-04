@@ -35,10 +35,10 @@ class MaterialShopsViewModel @Inject constructor(
     private fun loadShops() {
         viewModelScope.launch {
             combine(
-                preferenceManager.villageId.filterNotNull(),
+                preferenceManager.villageId,
                 preferenceManager.languageCode
             ) { villageId, _ ->
-                villageId
+                PreferenceManager.resolveBlockId(villageId)
             }.flatMapLatest { villageId ->
                 getMaterialShopsUseCase(villageId)
             }.onEach { result ->

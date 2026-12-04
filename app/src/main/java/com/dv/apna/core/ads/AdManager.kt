@@ -17,8 +17,13 @@ class AdManager @Inject constructor(
     private val remoteConfigManager: RemoteConfigManager
 ) {
 
+    companion object {
+        private const val MIN_INTERSTITIAL_INTERVAL_MS = 60_000L
+    }
+
     private var interstitialAd: InterstitialAd? = null
     private var isInterstitialLoading = false
+    private var lastInterstitialShownAtMs: Long = 0L
 
     /**
      * Preloads the global Interstitial Ad in background.
@@ -60,6 +65,14 @@ class AdManager @Inject constructor(
         onAdDismissed: () -> Unit
     ) {
         val isEnabled = remoteConfigManager.isInterstitialAdsEnabled()
+        val now = System.currentTimeMillis()
+        val isCooldownActive = lastInterstitialShownAtMs > 0L &&
+            (now - lastInterstitialShownAtMs) < MIN_INTERSTITIAL_INTERVAL_MS
+        if (isCooldownActive) {
+            onAdDismissed()
+            return
+        }
+
         val shouldShow = remoteConfigManager.shouldShowAdWithProbability(isEnabled)
 
         if (!shouldShow) {
@@ -94,8 +107,10 @@ class AdManager @Inject constructor(
             }
 
             override fun onAdShowedFullScreenContent() {
+                lastInterstitialShownAtMs = System.currentTimeMillis()
             }
         }
+        lastInterstitialShownAtMs = System.currentTimeMillis()
         ad.show(activity)
     }
 }

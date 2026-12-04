@@ -25,6 +25,7 @@ fun MandiDto.toLocalBuyerModel(languageCode: String): LocalBuyerModel {
         name = buyerName.toLocalizedSafeString(languageCode),
         address = address.toLocalizedSafeString(languageCode),
         contact = contact,
-        category = cropName.toLocalizedSafeString(languageCode)
+        category = cropName.toLocalizedSafeString(languageCode),
+        image = imageUrl.orEmpty()
     )
 }

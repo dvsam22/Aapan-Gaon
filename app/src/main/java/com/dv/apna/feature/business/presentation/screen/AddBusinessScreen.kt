@@ -3,6 +3,9 @@ package com.dv.apna.feature.business.presentation.screen
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.AddAPhoto
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -48,6 +53,9 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.dv.apna.core.components.AppAsyncImage
+import com.dv.apna.core.theme.bilingualText
+import com.dv.apna.feature.home.presentation.component.rememberVoiceSearchLauncher
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -170,12 +178,12 @@ private fun AddBusinessTopBar(
         Surface(
             modifier = Modifier
                 .width(34.sdp())
-                .height(44.sdp())
+                .height(46.sdp())
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) { onBackClick() },
-            shape = RoundedCornerShape(22.sdp()),
+            shape = RoundedCornerShape(24.sdp()),
             color = LightGreenBg,
             border = BorderStroke(1.sdp(), BorderGray)
         ) {
@@ -190,13 +198,17 @@ private fun AddBusinessTopBar(
         }
 
         Text(
-            text = title,
+            text = bilingualText(title),
             style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
             color = TextDark,
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -208,9 +220,9 @@ private fun BusinessFormContent(
 ) {
     val scrollState = rememberScrollState()
 
-    val mainCategories = remember { BusinessCategoryHierarchy.mainCategories }
-    val subcategories = remember(state.selectedMainCategory) {
-        BusinessCategoryHierarchy.getSubcategories(state.selectedMainCategory)
+    val mainCategories = state.mainCategories
+    val subcategories = remember(state.selectedMainCategory, state.subcategoriesByMain) {
+        state.subcategoriesByMain[state.selectedMainCategory].orEmpty()
     }
 
     Column(
@@ -219,70 +231,6 @@ private fun BusinessFormContent(
             .verticalScroll(scrollState)
             .padding(horizontal = 16.sdp(), vertical = 8.sdp())
     ) {
-        // Intro Banner Card - Matching ServiceCard style
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.sdp()),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.sdp())
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(4.sdp())
-                    .background(LightGreenBg, RoundedCornerShape(8.sdp()))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.sdp(), vertical = 12.sdp()),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.sdp())
-                            .background(Color.White, CircleShape)
-                            .border(1.sdp(), BorderGray, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.local_news),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.sdp()),
-                            tint = BrandGreenDark
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.sdp()))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(id = R.string.add_business_service),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.ssp()
-                            ),
-                            color = BrandGreenDark,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                        Spacer(modifier = Modifier.height(2.sdp()))
-
-                        Text(
-                            text = stringResource(id = R.string.add_business_subtitle),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(),
-                                color = TextMuted
-                            )
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(14.sdp()))
-
         // Main Input Fields Card - Matching ServiceCard style
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -301,29 +249,17 @@ private fun BusinessFormContent(
                         .fillMaxWidth()
                         .padding(14.sdp())
                 ) {
-                    // 1. Full Name (Single line)
-                    FormField(
-                        label = stringResource(id = R.string.full_name_label),
-                        placeholder = stringResource(id = R.string.full_name_placeholder),
-                        value = state.contactName,
-                        onValueChange = { onEvent(AddBusinessEvent.ContactNameChanged(it)) },
-                        singleLine = true
-                    )
+                    val voicePrompt = stringResource(id = R.string.description_placeholder)
+                    val launchVoiceDetails = rememberVoiceSearchLauncher(prompt = voicePrompt) { spoken ->
+                        val updated = if (state.description.isBlank()) {
+                            spoken
+                        } else {
+                            "${state.description.trimEnd()} $spoken"
+                        }.take(300)
+                        onEvent(AddBusinessEvent.DescriptionChanged(updated))
+                    }
 
-                    Spacer(modifier = Modifier.height(12.sdp()))
-
-                    // 2. Business Name (Single line)
-                    FormField(
-                        label = stringResource(id = R.string.business_name_label),
-                        placeholder = stringResource(id = R.string.business_name_placeholder),
-                        value = state.businessName,
-                        onValueChange = { onEvent(AddBusinessEvent.BusinessNameChanged(it)) },
-                        singleLine = true
-                    )
-
-                    Spacer(modifier = Modifier.height(12.sdp()))
-
-                    // 3. Main Category Dropdown
+                    // 1. Main Category Dropdown
                     CategoryDropdownField(
                         label = stringResource(id = R.string.category_label),
                         placeholder = stringResource(id = R.string.select_category_placeholder),
@@ -332,7 +268,7 @@ private fun BusinessFormContent(
                         onCategorySelected = { onEvent(AddBusinessEvent.MainCategorySelected(it)) }
                     )
 
-                    // 4. Sub-category Dropdown (Shown only if category has subcategories)
+                    // Sub-category Dropdown (Shown only if category has subcategories)
                     if (subcategories.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(12.sdp()))
 
@@ -347,7 +283,29 @@ private fun BusinessFormContent(
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 4. Mobile Number (Single line)
+                    // 2. Name (Single line)
+                    FormField(
+                        label = stringResource(id = R.string.full_name_label),
+                        placeholder = stringResource(id = R.string.full_name_placeholder),
+                        value = state.businessName,
+                        onValueChange = { onEvent(AddBusinessEvent.BusinessNameChanged(it)) },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.sdp()))
+
+                    // 3. Village (Single line)
+                    FormField(
+                        label = stringResource(id = R.string.address_label),
+                        placeholder = stringResource(id = R.string.address_placeholder),
+                        value = state.address,
+                        onValueChange = { onEvent(AddBusinessEvent.AddressChanged(it)) },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.sdp()))
+
+                    // 4. Phone Number (Single line)
                     FormField(
                         label = stringResource(id = R.string.mobile_number_label),
                         placeholder = stringResource(id = R.string.mobile_number_placeholder),
@@ -360,34 +318,129 @@ private fun BusinessFormContent(
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 5. Address / Village (Single line)
+                    // 5. Details/Note (Multi line, max 300 chars + voice input)
                     FormField(
-                        label = stringResource(id = R.string.address_label),
-                        placeholder = stringResource(id = R.string.address_placeholder),
-                        value = state.address,
-                        onValueChange = { onEvent(AddBusinessEvent.AddressChanged(it)) },
-                        singleLine = true
+                        label = "Details/Note",
+                        placeholder = stringResource(id = R.string.description_placeholder),
+                        value = state.description,
+                        onValueChange = { onEvent(AddBusinessEvent.DescriptionChanged(it.take(300))) },
+                        singleLine = false,
+                        minLines = 3,
+                        maxChars = 300,
+                        onVoiceClick = launchVoiceDetails
                     )
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 6. Description (Multi line optional)
-                    FormField(
-                        label = stringResource(id = R.string.description_label),
-                        placeholder = stringResource(id = R.string.description_placeholder),
-                        value = state.description,
-                        onValueChange = { onEvent(AddBusinessEvent.DescriptionChanged(it)) },
-                        singleLine = false,
-                        minLines = 3
+                    val photoPickerLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.PickVisualMedia()
+                    ) { uri ->
+                        if (uri != null) {
+                            onEvent(AddBusinessEvent.ImageSelected(uri.toString()))
+                        }
+                    }
+
+                    Text(
+                        text = "Shop / Profile Photo (Optional)",
+                        color = TextDark,
+                        fontSize = 12.ssp(),
+                        fontWeight = FontWeight.SemiBold
                     )
+                    Spacer(modifier = Modifier.height(6.sdp()))
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !state.isLoading) {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                        shape = RoundedCornerShape(10.sdp()),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, BorderGray)
+                    ) {
+                        if (!state.selectedImageUri.isNullOrBlank()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.sdp()),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppAsyncImage(
+                                    model = state.selectedImageUri,
+                                    contentDescription = "Selected photo",
+                                    contentScale = ContentScale.Crop,
+                                    loaderSize = 18.sdp(),
+                                    modifier = Modifier
+                                        .size(54.sdp())
+                                        .clip(RoundedCornerShape(8.sdp()))
+                                )
+                                Spacer(modifier = Modifier.width(10.sdp()))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Photo selected",
+                                        color = TextDark,
+                                        fontSize = 12.ssp(),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "Tap to change",
+                                        color = BrandGreen,
+                                        fontSize = 11.ssp()
+                                    )
+                                }
+                                Surface(
+                                    modifier = Modifier
+                                        .size(28.sdp())
+                                        .clickable(enabled = !state.isLoading) {
+                                            onEvent(AddBusinessEvent.ImageSelected(null))
+                                        },
+                                    shape = CircleShape,
+                                    color = Color(0xFFF3F4F6)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "Remove photo",
+                                            tint = TextMuted,
+                                            modifier = Modifier.size(16.sdp())
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.sdp(), vertical = 14.sdp()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AddAPhoto,
+                                    contentDescription = null,
+                                    tint = BrandGreen,
+                                    modifier = Modifier.size(18.sdp())
+                                )
+                                Spacer(modifier = Modifier.width(8.sdp()))
+                                Text(
+                                    text = "Add shop or profile photo (Optional)",
+                                    color = TextMuted,
+                                    fontSize = 12.ssp(),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
 
                     // Error Message Display
                     if (state.errorMessage != null) {
                         Spacer(modifier = Modifier.height(10.sdp()))
                         Text(
-                            text = state.errorMessage.asString(),
+                            text = bilingualText(state.errorMessage.asString()),
                             color = Color(0xFFD32F2F),
                             fontSize = 11.ssp(),
+                            lineHeight = 14.ssp(),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -399,8 +452,9 @@ private fun BusinessFormContent(
                         onClick = { onEvent(AddBusinessEvent.Submit) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.sdp()),
+                            .height(40.sdp()),
                         shape = RoundedCornerShape(27.sdp()),
+                        contentPadding = PaddingValues(horizontal = 12.sdp(), vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = BrandGreen,
                             contentColor = Color.White,
@@ -417,14 +471,14 @@ private fun BusinessFormContent(
                             )
                             Spacer(modifier = Modifier.width(8.sdp()))
                             Text(
-                                text = stringResource(id = R.string.submitting),
+                                text = bilingualText(stringResource(id = R.string.submitting)),
                                 color = Color.White,
                                 fontSize = 13.ssp(),
                                 fontWeight = FontWeight.Medium
                             )
                         } else {
                             Text(
-                                text = stringResource(id = R.string.submit_business),
+                                text = bilingualText(stringResource(id = R.string.submit_business)),
                                 color = Color.White,
                                 fontSize = 14.ssp(),
                                 fontWeight = FontWeight.Medium
@@ -448,11 +502,13 @@ private fun FormField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     minLines: Int = 1,
-    leadingText: String? = null
+    leadingText: String? = null,
+    maxChars: Int? = null,
+    onVoiceClick: (() -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = label,
+            text = bilingualText(label),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.ssp()
@@ -467,7 +523,7 @@ private fun FormField(
         val containerModifier = if (singleLine) {
             Modifier
                 .fillMaxWidth()
-                .height(42.sdp())
+                .height(40.sdp())
                 .clip(RoundedCornerShape(10.sdp()))
                 .background(Color.White)
                 .border(1.sdp(), BorderGray, RoundedCornerShape(10.sdp()))
@@ -503,7 +559,10 @@ private fun FormField(
 
                 BasicTextField(
                     value = value,
-                    onValueChange = onValueChange,
+                    onValueChange = { newValue ->
+                        val capped = if (maxChars != null) newValue.take(maxChars) else newValue
+                        onValueChange(capped)
+                    },
                     singleLine = singleLine,
                     maxLines = if (singleLine) 1 else Int.MAX_VALUE,
                     minLines = minLines,
@@ -514,7 +573,9 @@ private fun FormField(
                         fontWeight = FontWeight.Normal
                     ),
                     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(if (!singleLine && maxChars != null) Modifier.padding(bottom = 18.sdp()) else Modifier),
                     decorationBox = { innerTextField ->
                         Box(
                             modifier = Modifier.fillMaxWidth(),
@@ -522,7 +583,7 @@ private fun FormField(
                         ) {
                             if (value.isEmpty()) {
                                 Text(
-                                    text = placeholder,
+                                    text = bilingualText(placeholder),
                                     color = TextMuted,
                                     fontSize = 12.ssp(),
                                     maxLines = if (singleLine) 1 else Int.MAX_VALUE,
@@ -533,6 +594,39 @@ private fun FormField(
                             innerTextField()
                         }
                     }
+                )
+
+                if (onVoiceClick != null) {
+                    Spacer(modifier = Modifier.width(8.sdp()))
+                    Surface(
+                        modifier = Modifier
+                            .size(28.sdp())
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onVoiceClick
+                            ),
+                        shape = CircleShape,
+                        color = LightGreenBg
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_mic_voice),
+                                contentDescription = "Voice Input",
+                                tint = BrandGreen,
+                                modifier = Modifier.size(15.sdp())
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (maxChars != null && !singleLine) {
+                Text(
+                    text = "${value.length}/$maxChars",
+                    color = TextMuted,
+                    fontSize = 10.ssp(),
+                    modifier = Modifier.align(Alignment.BottomEnd)
                 )
             }
         }
@@ -552,7 +646,7 @@ private fun CategoryDropdownField(
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = label,
+            text = bilingualText(label),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.ssp()
@@ -572,7 +666,7 @@ private fun CategoryDropdownField(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.sdp())
+                    .height(40.sdp())
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable, true)
                     .clip(RoundedCornerShape(10.sdp()))
                     .background(Color.White)
@@ -586,7 +680,7 @@ private fun CategoryDropdownField(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (selectedCategory.isNotBlank()) selectedCategory else placeholder,
+                        text = bilingualText(if (selectedCategory.isNotBlank()) selectedCategory else placeholder),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontSize = 12.ssp(),
                             color = if (selectedCategory.isBlank()) TextMuted else TextDark
@@ -628,7 +722,7 @@ private fun CategoryDropdownField(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = category,
+                                    text = bilingualText(category),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = 12.ssp(),
                                         color = if (isSelected) BrandGreenDark else TextDark,
@@ -729,7 +823,7 @@ private fun SuccessSubmissionView(
                     Spacer(modifier = Modifier.height(8.sdp()))
 
                     Text(
-                        text = stringResource(id = R.string.business_submit_success_desc),
+                        text = bilingualText(stringResource(id = R.string.business_submit_success_desc)),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 12.ssp(),
                             color = TextMuted
@@ -744,7 +838,7 @@ private fun SuccessSubmissionView(
                         onClick = onSendWhatsApp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.sdp()),
+                            .height(40.sdp()),
                         shape = RoundedCornerShape(27.sdp()),
                         contentPadding = PaddingValues(horizontal = 12.sdp(), vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366))
@@ -760,7 +854,7 @@ private fun SuccessSubmissionView(
                             )
                             Spacer(modifier = Modifier.width(8.sdp()))
                             Text(
-                                text = stringResource(id = R.string.send_on_whatsapp),
+                                text = bilingualText(stringResource(id = R.string.send_on_whatsapp)),
                                 color = Color.White,
                                 fontSize = 13.ssp(),
                                 fontWeight = FontWeight.Medium,
@@ -778,13 +872,14 @@ private fun SuccessSubmissionView(
                         onClick = onGoBack,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.sdp()),
+                            .height(40.sdp()),
                         shape = RoundedCornerShape(27.sdp()),
+                        contentPadding = PaddingValues(horizontal = 12.sdp(), vertical = 0.dp),
                         border = BorderStroke(1.sdp(), BrandGreen),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandGreen)
                     ) {
                         Text(
-                            text = stringResource(id = R.string.go_to_home),
+                            text = bilingualText(stringResource(id = R.string.go_to_home)),
                             color = BrandGreen,
                             fontSize = 13.ssp(),
                             fontWeight = FontWeight.Medium
@@ -803,6 +898,11 @@ private fun sendBusinessViaWhatsApp(context: Context, state: AddBusinessState) {
         state.selectedMainCategory.ifBlank { state.selectedCategory }
     }
 
+    val photoLine = if (!state.uploadedImageUrl.isNullOrBlank()) {
+        "\n        🖼️ फोटो: ${state.uploadedImageUrl}"
+    } else {
+        ""
+    }
     val message = """
         *नया व्यवसाय / सेवा पंजीकरण (Aapan Gaon App)*
         👤 नाम: ${state.contactName}
@@ -810,7 +910,7 @@ private fun sendBusinessViaWhatsApp(context: Context, state: AddBusinessState) {
         📂 श्रेणी: $categoryDisplay
         📞 मोबाइल: ${state.phoneNumber}
         📍 पता/गांव: ${state.address}
-        📝 विवरण: ${state.description.ifBlank { "लागू नहीं" }}
+        📝 विवरण: ${state.description.ifBlank { "लागू नहीं" }}$photoLine
     """.trimIndent()
 
     val adminNumber = "918418931780"

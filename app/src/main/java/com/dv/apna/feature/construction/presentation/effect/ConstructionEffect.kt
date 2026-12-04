@@ -7,4 +7,6 @@ sealed interface ConstructionEffect {
     data object NavigateToHardwareShops : ConstructionEffect
     data object NavigateToLinterMachine : ConstructionEffect
     data object NavigateToShuttering : ConstructionEffect
+    data class NavigateToCategory(val categoryId: String, val title: String) : ConstructionEffect
+    data class NavigateToWorkerCategory(val labourCategoryId: String) : ConstructionEffect
 }

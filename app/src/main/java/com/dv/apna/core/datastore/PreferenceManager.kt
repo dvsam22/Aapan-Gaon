@@ -13,6 +13,19 @@ import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
+data class StoredUserProfile(
+    val firstName: String = "",
+    val lastName: String = "",
+    val email: String = "",
+    val gender: String = "",
+    val avatarUri: String? = null
+) {
+    val fullName: String
+        get() = listOf(firstName.trim(), lastName.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+}
+
 @Singleton
 class PreferenceManager @Inject constructor(
     @ApplicationContext private val context: Context
@@ -28,19 +41,18 @@ class PreferenceManager @Inject constructor(
             }
         }
 
-        fun defaultBlockName(languageCode: String?): String {
-            return if (languageCode.equals("hi", ignoreCase = true)) {
-                "पनियरा ब्लॉक"
-            } else {
-                "Paniyara Block"
-            }
-        }
+        fun defaultBlockName(@Suppress("UNUSED_PARAMETER") languageCode: String?): String = "Paniyara Block"
 
         private val VILLAGE_ID = stringPreferencesKey("village_id")
         private val VILLAGE_NAME = stringPreferencesKey("village_name")
         private val VILLAGE_LAT = doublePreferencesKey("village_lat")
         private val VILLAGE_LNG = doublePreferencesKey("village_lng")
         private val LANGUAGE_CODE = stringPreferencesKey("language_code")
+        private val PROFILE_FIRST_NAME = stringPreferencesKey("profile_first_name")
+        private val PROFILE_LAST_NAME = stringPreferencesKey("profile_last_name")
+        private val PROFILE_EMAIL = stringPreferencesKey("profile_email")
+        private val PROFILE_GENDER = stringPreferencesKey("profile_gender")
+        private val PROFILE_AVATAR_URI = stringPreferencesKey("profile_avatar_uri")
     }
 
     suspend fun saveVillage(id: String, name: String, lat: Double = 0.0, lng: Double = 0.0) {
@@ -53,7 +65,7 @@ class PreferenceManager @Inject constructor(
     }
 
     val villageId: Flow<String?> = context.dataStore.data.map { preferences ->
-        preferences[VILLAGE_ID]
+        resolveBlockId(preferences[VILLAGE_ID])
     }
 
     val villageName: Flow<String?> = context.dataStore.data.map { preferences ->
@@ -74,7 +86,51 @@ class PreferenceManager @Inject constructor(
         }
     }
 
-    val languageCode: Flow<String?> = context.dataStore.data.map { preferences ->
-        preferences[LANGUAGE_CODE]
+    val languageCode: Flow<String?> = context.dataStore.data.map { "en" }
+
+    val userProfile: Flow<StoredUserProfile> = context.dataStore.data.map { preferences ->
+        StoredUserProfile(
+            firstName = preferences[PROFILE_FIRST_NAME].orEmpty(),
+            lastName = preferences[PROFILE_LAST_NAME].orEmpty(),
+            email = preferences[PROFILE_EMAIL].orEmpty(),
+            gender = preferences[PROFILE_GENDER].orEmpty(),
+            avatarUri = preferences[PROFILE_AVATAR_URI]
+        )
+    }
+
+    suspend fun saveUserProfile(
+        firstName: String,
+        lastName: String,
+        email: String,
+        gender: String,
+        avatarUri: String?
+    ) {
+        context.dataStore.edit { preferences ->
+            preferences[PROFILE_FIRST_NAME] = firstName.trim()
+            preferences[PROFILE_LAST_NAME] = lastName.trim()
+            preferences[PROFILE_EMAIL] = email.trim()
+            preferences[PROFILE_GENDER] = gender.trim()
+            if (avatarUri.isNullOrBlank()) {
+                preferences.remove(PROFILE_AVATAR_URI)
+            } else {
+                preferences[PROFILE_AVATAR_URI] = avatarUri
+            }
+        }
+    }
+
+    suspend fun saveProfileAvatar(avatarUri: String) {
+        context.dataStore.edit { preferences ->
+            preferences[PROFILE_AVATAR_URI] = avatarUri
+        }
+    }
+
+    suspend fun clearUserProfile() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(PROFILE_FIRST_NAME)
+            preferences.remove(PROFILE_LAST_NAME)
+            preferences.remove(PROFILE_EMAIL)
+            preferences.remove(PROFILE_GENDER)
+            preferences.remove(PROFILE_AVATAR_URI)
+        }
     }
 }

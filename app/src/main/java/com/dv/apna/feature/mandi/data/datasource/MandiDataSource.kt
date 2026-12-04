@@ -10,10 +10,14 @@ class MandiDataSource @Inject constructor(
 ) : FirestoreDataSource(firestore) {
 
     suspend fun getMandiData(villageId: String, categoryId: String): List<MandiDto> {
-        return fetchBlockDocuments(
+        val categoryIds = when (categoryId) {
+            "buyers", "local_buyers" -> listOf("buyers", "local_buyers")
+            else -> listOf(categoryId)
+        }
+        return fetchBlockDocumentsByCategories(
             locationId = villageId,
             subCollection = "mandi",
-            categoryId = categoryId
+            categoryIds = categoryIds
         ).mapNotNull { doc ->
             doc.toObject(MandiDto::class.java)?.copy(id = doc.id)
         }.sortedByDescending { it.date }

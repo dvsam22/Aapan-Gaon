@@ -5,5 +5,5 @@ import com.dv.apna.feature.business.domain.model.BusinessRegistrationModel
 import kotlinx.coroutines.flow.Flow
 
 interface BusinessRepository {
-    fun submitBusiness(model: BusinessRegistrationModel): Flow<Resource<Unit>>
+    fun submitBusiness(model: BusinessRegistrationModel): Flow<Resource<String?>>
 }

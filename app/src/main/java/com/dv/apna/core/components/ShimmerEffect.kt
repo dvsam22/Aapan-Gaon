@@ -46,176 +46,198 @@ fun Modifier.shimmerEffect(): Modifier = composed {
 }
 
 @Composable
+private fun ServiceCardSkeletonBox(
+    modifier: Modifier = Modifier,
+    isFullWidth: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .shadow(elevation = 3.sdp(), shape = RoundedCornerShape(16.sdp()))
+            .clip(RoundedCornerShape(16.sdp()))
+            .background(Color.White)
+            .padding(2.sdp())
+            .clip(RoundedCornerShape(14.sdp()))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .shimmerEffect()
+        )
+
+        // Top-left icon circle placeholder
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.sdp())
+                .size(if (isFullWidth) 32.sdp() else 28.sdp())
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.85f))
+        )
+
+        // Bottom brush-stroke title bar (+ optional right arrow circle for full-width banners)
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 6.sdp(), vertical = 6.sdp()),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(if (isFullWidth) 0.56f else 1f)
+                    .height(if (isFullWidth) 26.sdp() else 24.sdp())
+                    .clip(RoundedCornerShape(10.sdp()))
+                    .background(Color.White.copy(alpha = 0.72f))
+            )
+
+            if (isFullWidth) {
+                Box(
+                    modifier = Modifier
+                        .size(28.sdp())
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.85f))
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun BannerSkeleton() {
     Column {
-        Box(
+        ServiceCardSkeletonBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.sdp())
-                .height(130.sdp())
-                .shadow(elevation = 2.sdp(), shape = RoundedCornerShape(12.sdp()))
-                .clip(RoundedCornerShape(12.sdp()))
-                .background(Color.White)
-        ) {
-            // Full background shimmer to simulate loading image
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .shimmerEffect()
-            )
+                .height(144.sdp()),
+            isFullWidth = true
+        )
 
-            // Content simulation
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.sdp()),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.5f)
-                        .height(16.sdp())
-                        .clip(RoundedCornerShape(4.sdp()))
-                        .background(Color.White.copy(alpha = 0.5f))
-                )
-                Spacer(modifier = Modifier.height(10.sdp()))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.3f)
-                        .height(16.sdp())
-                        .clip(RoundedCornerShape(4.sdp()))
-                        .background(Color.White.copy(alpha = 0.5f))
-                )
-
-                Spacer(modifier = Modifier.height(15.sdp()))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .width(40.sdp())
-                            .height(12.sdp())
-                            .clip(RoundedCornerShape(2.sdp()))
-                            .background(Color.White.copy(alpha = 0.5f))
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Box(
-                        modifier = Modifier
-                            .width(60.sdp())
-                            .height(24.sdp())
-                            .clip(RoundedCornerShape(4.sdp()))
-                            .background(Color.White.copy(alpha = 0.5f))
-                    )
-                }
-            }
-        }
-        
-        // Placeholder area for indicator dots to reserve space and prevent jumping
-        Box(
+        // Indicator dots shimmer matching BannerCarousel dots
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.sdp())
-                .height(8.sdp()), // Matches max dot size to reserve exact space
-            contentAlignment = Alignment.Center
+                .padding(top = 8.sdp()),
+            horizontalArrangement = Arrangement.spacedBy(6.sdp(), Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // A subtle shimmering bar instead of discrete dots, since count is unknown
             Box(
                 modifier = Modifier
-                    .width(40.sdp())
-                    .height(4.sdp())
-                    .clip(RoundedCornerShape(2.sdp()))
-                    .background(Color(0xFFD8D8D8).copy(alpha = 0.5f))
+                    .width(16.sdp())
+                    .height(6.sdp())
+                    .clip(CircleShape)
+                    .shimmerEffect()
+            )
+            Box(
+                modifier = Modifier
+                    .size(6.sdp())
+                    .clip(CircleShape)
+                    .shimmerEffect()
             )
         }
     }
 }
 
 @Composable
-fun LabourSkeleton() {
+private fun ServiceDetailsSkeleton() {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.sdp()),
-        verticalArrangement = Arrangement.spacedBy(16.sdp())
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.sdp())
     ) {
-        repeat(5) {
+        repeat(4) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(
-                        elevation = 8.sdp(),
-                        shape = RoundedCornerShape(15.sdp())
+                        elevation = 5.sdp(),
+                        shape = RoundedCornerShape(16.sdp())
                     )
-                    .clip(RoundedCornerShape(15.sdp()))
+                    .clip(RoundedCornerShape(16.sdp()))
                     .background(Color.White)
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.sdp())
+                        .padding(4.sdp())
+                        .clip(RoundedCornerShape(12.sdp()))
+                        .background(Color(0xFFEFFAF6))
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.sdp())
-                                .clip(RoundedCornerShape(12.sdp()))
-                                .shimmerEffect()
-                        )
-
-                        Spacer(modifier = Modifier.width(12.sdp()))
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.sdp())) {
-                            Box(
-                                modifier = Modifier
-                                    .width(120.sdp())
-                                    .height(16.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(80.sdp())
-                                    .height(12.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.sdp()))
-
-                    repeat(2) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.sdp())
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(14.sdp())
-                                    .clip(CircleShape)
+                                    .size(58.sdp())
+                                    .clip(RoundedCornerShape(10.sdp()))
                                     .shimmerEffect()
                             )
-                            Spacer(modifier = Modifier.width(8.sdp()))
+
+                            Spacer(modifier = Modifier.width(10.sdp()))
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.sdp())
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(130.sdp())
+                                        .height(14.sdp())
+                                        .clip(RoundedCornerShape(4.sdp()))
+                                        .shimmerEffect()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(95.sdp())
+                                        .height(11.sdp())
+                                        .clip(RoundedCornerShape(4.sdp()))
+                                        .shimmerEffect()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .width(80.sdp())
+                                        .height(11.sdp())
+                                        .clip(RoundedCornerShape(4.sdp()))
+                                        .shimmerEffect()
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.sdp()))
+
+                        repeat(2) { index ->
                             Box(
                                 modifier = Modifier
-                                    .width(150.sdp())
-                                    .height(12.sdp())
+                                    .fillMaxWidth(if (index == 0) 0.92f else 0.7f)
+                                    .height(11.sdp())
                                     .clip(RoundedCornerShape(4.sdp()))
                                     .shimmerEffect()
                             )
+                            Spacer(modifier = Modifier.height(6.sdp()))
                         }
-                        Spacer(modifier = Modifier.height(8.sdp()))
+
+                        Spacer(modifier = Modifier.height(6.sdp()))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(40.sdp())
+                                .clip(RoundedCornerShape(27.sdp()))
+                                .shimmerEffect()
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(8.sdp()))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.sdp())
-                            .clip(RoundedCornerShape(27.sdp()))
-                            .shimmerEffect()
-                    )
                 }
             }
         }
     }
+}
+
+@Composable
+fun LabourSkeleton() {
+    ServiceDetailsSkeleton()
 }
 
 @Composable
@@ -258,13 +280,6 @@ fun HomeSkeleton() {
                 .padding(horizontal = 16.sdp()),
             verticalArrangement = Arrangement.spacedBy(8.sdp())
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.sdp())
-                    .clip(RoundedCornerShape(12.sdp()))
-                    .shimmerEffect()
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.sdp())
@@ -381,182 +396,17 @@ fun MandiTableSkeleton() {
 
 @Composable
 fun LocalBuyerSkeleton() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.sdp()),
-        verticalArrangement = Arrangement.spacedBy(16.sdp())
-    ) {
-        repeat(5) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 8.sdp(),
-                        shape = RoundedCornerShape(15.sdp())
-                    )
-                    .clip(RoundedCornerShape(15.sdp()))
-                    .background(Color.White)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.sdp())
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.sdp())
-                                .clip(RoundedCornerShape(12.sdp()))
-                                .shimmerEffect()
-                        )
-
-                        Spacer(modifier = Modifier.width(12.sdp()))
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.sdp())) {
-                            Box(
-                                modifier = Modifier
-                                    .width(120.sdp())
-                                    .height(16.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(150.sdp())
-                                    .height(12.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.sdp()))
-
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(14.sdp())
-                                .clip(CircleShape)
-                                .shimmerEffect()
-                        )
-                        Spacer(modifier = Modifier.width(8.sdp()))
-                        Box(
-                            modifier = Modifier
-                                .width(150.sdp())
-                                .height(12.sdp())
-                                .clip(RoundedCornerShape(4.sdp()))
-                                .shimmerEffect()
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.sdp()))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.sdp())
-                            .clip(RoundedCornerShape(27.sdp()))
-                            .shimmerEffect()
-                    )
-                }
-            }
-        }
-    }
+    ServiceDetailsSkeleton()
 }
 
 @Composable
 fun TransportSkeleton() {
-    LocalBuyerSkeleton()
+    ServiceDetailsSkeleton()
 }
 
 @Composable
 fun HealthSkeleton() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.sdp()),
-        verticalArrangement = Arrangement.spacedBy(16.sdp())
-    ) {
-        repeat(5) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 8.sdp(),
-                        shape = RoundedCornerShape(15.sdp())
-                    )
-                    .clip(RoundedCornerShape(15.sdp()))
-                    .background(Color.White)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.sdp())
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.sdp())
-                                .clip(RoundedCornerShape(12.sdp()))
-                                .shimmerEffect()
-                        )
-
-                        Spacer(modifier = Modifier.width(12.sdp()))
-
-                        Column(verticalArrangement = Arrangement.spacedBy(8.sdp())) {
-                            Box(
-                                modifier = Modifier
-                                    .width(140.sdp())
-                                    .height(16.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .width(100.sdp())
-                                    .height(12.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.sdp()))
-
-                    repeat(2) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(14.sdp())
-                                    .clip(CircleShape)
-                                    .shimmerEffect()
-                            )
-                            Spacer(modifier = Modifier.width(8.sdp()))
-                            Box(
-                                modifier = Modifier
-                                    .width(180.sdp())
-                                    .height(12.sdp())
-                                    .clip(RoundedCornerShape(4.sdp()))
-                                    .shimmerEffect()
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.sdp()))
-                    }
-
-                    Spacer(modifier = Modifier.height(8.sdp()))
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.sdp())
-                            .clip(RoundedCornerShape(27.sdp()))
-                            .shimmerEffect()
-                    )
-                }
-            }
-        }
-    }
+    ServiceDetailsSkeleton()
 }
 
 @Composable
@@ -940,6 +790,55 @@ fun LanguageSkeleton() {
                         .clip(RoundedCornerShape(15.sdp()))
                         .shimmerEffect()
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun ServicesGridSkeleton() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.sdp()),
+        verticalArrangement = Arrangement.spacedBy(8.sdp())
+    ) {
+        // Staggered 2-column masonry skeletons
+        repeat(3) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.sdp())
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.sdp())
+                ) {
+                    ServiceCardSkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.sdp())
+                    )
+                    ServiceCardSkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.sdp())
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.sdp())
+                ) {
+                    ServiceCardSkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.sdp())
+                    )
+                    ServiceCardSkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.sdp())
+                    )
+                }
             }
         }
     }

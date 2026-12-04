@@ -9,7 +9,7 @@ import javax.inject.Inject
 class SubmitBusinessUseCase @Inject constructor(
     private val repository: BusinessRepository
 ) {
-    operator fun invoke(model: BusinessRegistrationModel): Flow<Resource<Unit>> {
+    operator fun invoke(model: BusinessRegistrationModel): Flow<Resource<String?>> {
         return repository.submitBusiness(model)
     }
 }

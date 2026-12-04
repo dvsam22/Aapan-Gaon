@@ -5,5 +5,6 @@ data class LocalBuyerModel(
     val name: String = "",
     val address: String = "",
     val contact: String = "",
-    val category: String = "" // This is cropName in the buyers category
+    val category: String = "", // This is cropName in the buyers category
+    val image: String = ""
 )

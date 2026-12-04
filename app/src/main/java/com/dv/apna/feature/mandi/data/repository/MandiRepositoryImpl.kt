@@ -70,4 +70,16 @@ class MandiRepositoryImpl @Inject constructor(
             }
         }
     }
+
+    override fun getMandiByCategory(villageId: String, categoryId: String): Flow<Resource<List<LocalBuyerModel>>> = flow {
+        emit(Resource.Loading())
+        try {
+            val languageCode = preferenceManager.languageCode.firstOrNull() ?: "en"
+            val data = dataSource.getMandiData(villageId, categoryId)
+                .map { it.toLocalBuyerModel(languageCode) }
+            emit(Resource.Success(data))
+        } catch (e: Exception) {
+            emit(Resource.Error(e.message ?: "Unknown error"))
+        }
+    }
 }

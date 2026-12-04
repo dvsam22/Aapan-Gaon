@@ -42,8 +42,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.tooling.preview.Preview
 import com.dv.apna.core.ads.BannerAdView
 import com.dv.apna.core.components.AapanGavSearchBar
+import com.dv.apna.core.components.ServiceDetailsScaffold
+import com.dv.apna.core.components.StandardServiceCard
 import com.dv.apna.core.components.PaginationLoadMoreFooter
 import com.dv.apna.core.components.rememberPaginationState
+import com.dv.apna.core.components.rememberServiceCategories
 import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.theme.MintGradientEnd
 import com.dv.apna.core.theme.MintGradientMiddle
@@ -58,7 +61,9 @@ fun DoctorScreen(
     effect: Flow<HealthEffect>,
     remoteConfigManager: RemoteConfigManager,
     onNavigateBack: () -> Unit,
-    onDialPhone: (String) -> Unit
+    onDialPhone: (String) -> Unit,
+    customTitle: String? = null,
+    categoryId: String = "doctor"
 ) {
     LaunchedEffect(Unit) {
         effect.collectLatest { effect ->
@@ -86,101 +91,55 @@ fun DoctorScreen(
         }
     }
     val pagination = rememberPaginationState(items = filteredDoctors)
+    val heroImageUrl = com.dv.apna.core.components.rememberSubCategoryImageUrl("health", categoryId)
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    ServiceDetailsScaffold(
+        title = customTitle ?: stringResource(id = R.string.doctors),
+        availableCount = filteredDoctors.size,
+        onBackClick = { onEvent(HealthEvent.BackClick) },
+        heroImageUrl = heroImageUrl,
+        searchQuery = query,
+        onSearchQueryChange = {
+            searchQueryState.value = it
+            pagination.reset()
+        },
+        isLoading = state.isLoading,
+        isEmpty = filteredDoctors.isEmpty() && state.error == null,
+        emptyMessage = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_doctors_found),
+        errorMessage = state.error?.asString(),
+        onRetry = { /* TODO: Refresh */ },
+        listState = pagination.listState,
+        skeletonContent = { HealthSkeleton() },
+        bannerContent = { BannerAdView(remoteConfigManager = remoteConfigManager) }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            DoctorTopBar(onBackClick = { onEvent(HealthEvent.BackClick) })
-            AapanGavSearchBar(
-                query = query,
-                onQueryChange = {
-                    searchQueryState.value = it
-                    pagination.reset()
-                }
+        itemsIndexed(
+            items = pagination.visibleItems,
+            key = { index, doctor -> if (doctor.id.isNotBlank()) doctor.id else "${doctor.name}_$index" }
+        ) { index, doctor ->
+            DoctorItemCard(
+                doctor = doctor,
+                fallbackImageUrl = heroImageUrl,
+                onCallClick = { onEvent(HealthEvent.CallClick(doctor.phone)) }
             )
-
-            if (state.isLoading) {
-                HealthSkeleton()
-            } else {
-                if (filteredDoctors.isEmpty() && state.error == null) {
-                    AapanGavEmptyData(
-                        message = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_doctors_found)
-                    )
-                } else {
-                    LazyColumn(
-                        state = pagination.listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.sdp(),
-                            end = 16.sdp(),
-                            top = 1.sdp(),
-                            bottom = 80.sdp()
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.sdp())
-                    ) {
-                        itemsIndexed(
-                            items = pagination.visibleItems,
-                            key = { index, doctor -> if (doctor.id.isNotBlank()) doctor.id else "${doctor.name}_$index" }
-                        ) { index, doctor ->
-                            DoctorItemCard(doctor = doctor, onCallClick = { onEvent(HealthEvent.CallClick(doctor.phone)) })
-                        }
-                        if (pagination.hasMore) {
-                            item(key = "pagination_load_more") {
-                                PaginationLoadMoreFooter(
-                                    shownCount = pagination.visibleItems.size,
-                                    totalCount = pagination.totalCount,
-                                    nextBatchCount = pagination.nextBatchCount,
-                                    onLoadMore = pagination.loadMore
-                                )
-                            }
-                        }
-                        item(key = "banner_ad_item") {
-                            BannerAdView(remoteConfigManager = remoteConfigManager)
-                        }
-                    }
-                }
-            }
         }
-
-        if (state.error != null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AapanGavErrorScreen(message = state.error.asString(), onRetry = { /* TODO: Refresh */ })
+        if (pagination.hasMore) {
+            item(key = "pagination_load_more") {
+                PaginationLoadMoreFooter(
+                    shownCount = pagination.visibleItems.size,
+                    totalCount = pagination.totalCount,
+                    nextBatchCount = pagination.nextBatchCount,
+                    onLoadMore = pagination.loadMore
+                )
             }
         }
     }
 }
 
 @Composable
-fun DoctorTopBar(onBackClick: () -> Unit) {
+fun DoctorTopBar(
+    onBackClick: () -> Unit,
+    title: String = stringResource(id = R.string.doctors)
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -210,12 +169,16 @@ fun DoctorTopBar(onBackClick: () -> Unit) {
         }
 
         Text(
-            text = stringResource(id = R.string.doctors),
+            text = title,
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -223,169 +186,21 @@ fun DoctorTopBar(onBackClick: () -> Unit) {
 @Composable
 fun DoctorItemCard(
     doctor: DoctorModel,
+    fallbackImageUrl: String? = null,
     onCallClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.sdp(),
-                shape = RoundedCornerShape(15.sdp()),
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.3f),
-                spotColor = Color.Black.copy(alpha = 0.3f)
-            ),
-        shape = RoundedCornerShape(15.sdp()),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.sdp(), Color(0xFF2CA074).copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.sdp())
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(50.sdp()),
-                    shape = RoundedCornerShape(12.sdp()),
-                    color = Color(0xFFEEF7F6),
-                    border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.doctor),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.sdp()),
-                            tint = Color(0xFF38C792)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.sdp()))
-
-                Column {
-                    Text(
-                        text = doctor.name,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.Black
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.iv_location),
-                            contentDescription = null,
-                            modifier = Modifier.size(12.sdp()),
-                            tint = Color(0xFF2CA074)
-                        )
-                        Spacer(modifier = Modifier.width(4.sdp()))
-                        Text(
-                            text = doctor.address,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(),
-                                color = Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.specialisation),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.sdp()),
-                    tint = Color(0xFF2CA074)
-                )
-                Spacer(modifier = Modifier.width(8.sdp()))
-                Text(
-                    text = stringResource(id = R.string.specialization_label),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.ssp()
-                    ),
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.width(4.sdp()))
-                Text(
-                    text = doctor.specialization,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.ssp(),
-                        color = Color.Black.copy(alpha = 0.7f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.sdp()))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.clock),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.sdp()),
-                    tint = Color(0xFF2CA074)
-                )
-                Spacer(modifier = Modifier.width(8.sdp()))
-                Text(
-                    text = stringResource(id = R.string.availability_label),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.ssp()
-                    ),
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.width(4.sdp()))
-                Text(
-                    text = doctor.availability,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.ssp(),
-                        color = Color.Black.copy(alpha = 0.7f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Button(
-                onClick = onCallClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.sdp()),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38C792)),
-                shape = RoundedCornerShape(27.sdp()),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.iv_call),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.sdp()),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Text(
-                        text = stringResource(id = R.string.call_now),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.White
-                    )
-                }
-            }
-        }
-    }
+    StandardServiceCard(
+        name = doctor.name,
+        village = doctor.address,
+        detailsNote = listOfNotNull(
+            doctor.specialization.takeIf { it.isNotBlank() },
+            doctor.availability.takeIf { it.isNotBlank() }
+        ).joinToString(" • "),
+        iconPainter = painterResource(id = R.drawable.doctor),
+        imageUrl = doctor.image,
+        fallbackImageUrl = fallbackImageUrl,
+        onCallClick = onCallClick
+    )
 }
 
 @Composable

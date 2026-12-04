@@ -56,4 +56,28 @@ abstract class FirestoreDataSource(
             emptyList()
         }
     }
+
+    protected suspend fun fetchBlockDocumentsByCategories(
+        locationId: String?,
+        subCollection: String,
+        categoryIds: List<String>
+    ): List<DocumentSnapshot> {
+        val cleaned = categoryIds.filter { it.isNotBlank() }.distinct()
+        if (cleaned.isEmpty()) return emptyList()
+        if (cleaned.size == 1) {
+            return fetchBlockDocuments(locationId, subCollection, cleaned.first())
+        }
+        val blockId = resolveBlockId(locationId)
+        return try {
+            getCollection(BLOCKS_COLLECTION)
+                .document(blockId)
+                .collection(subCollection)
+                .whereIn("categoryId", cleaned.take(10))
+                .get()
+                .await()
+                .documents
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 }

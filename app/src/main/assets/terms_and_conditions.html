@@ -39,22 +39,28 @@
         .hero-card {
             background: #FFFFFF;
             border-radius: 20px;
-            padding: 22px 18px;
+            padding: 5px;
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            margin-bottom: 18px;
+        }
+
+        .hero-card-inner {
+            background: #EFFAF6;
+            border-radius: 15px;
+            padding: 20px 16px;
             text-align: center;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 10px 30px rgba(44, 160, 116, 0.08);
-            margin-bottom: 20px;
             position: relative;
             overflow: hidden;
         }
 
-        .hero-card::before {
+        .hero-card-inner::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            height: 5px;
+            height: 4px;
             background: linear-gradient(90deg, #2CA074, #48D19F, #165D47);
         }
 
@@ -90,12 +96,18 @@
         }
 
         .content-card {
-            background: var(--card-bg);
+            background: #FFFFFF;
             border-radius: 18px;
-            padding: 20px 18px;
+            padding: 5px;
             margin-bottom: 16px;
-            border: 1px solid var(--primary-border);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+            border: 1px solid #E5F2EB;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-inner {
+            background: #EFFAF6;
+            border-radius: 13px;
+            padding: 18px 16px;
         }
 
         .section-header {
@@ -197,67 +209,95 @@
 
     <!-- Hero Card -->
     <div class="hero-card">
-        <div class="app-badge">
-            📜 LEGAL & TERMS
+        <div class="hero-card-inner">
+            <div class="app-badge">
+                📜 LEGAL & TERMS
+            </div>
+            <h1>Terms &amp; Conditions</h1>
+            <div class="update-tag">नियम एवं शर्तें • Last Updated: December 2026</div>
         </div>
-        <h1>Terms &amp; Conditions</h1>
-        <div class="update-tag">नियम एवं शर्तें • Last Updated: July 2026</div>
     </div>
 
     <!-- Overview -->
     <div class="content-card">
-        <p>
-            By downloading or using the <strong>Apna Gaon</strong> mobile application, you agree to comply with and be bound by the following terms and conditions.
-        </p>
+        <div class="card-inner">
+            <p>
+                By signing in, downloading, or using the <strong>Apna Gaon</strong> mobile application, you agree to comply with and be bound by these Terms &amp; Conditions.
+            </p>
+        </div>
     </div>
 
     <!-- Nature of Service -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">📖</div>
-            <h2>Directory Platform Nature</h2>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">📖</div>
+                <h2>Directory &amp; Community Platform</h2>
+            </div>
+            <p>
+                <strong>Apna Gaon</strong> operates as a local digital directory and village community platform across multiple categories (Construction, Kisan Mandi, Transport, Health, Wedding, Education, Legal, Food, Electronics, Fashion, and Daily Needs).
+            </p>
+            <p>
+                We do not employ, supervise, or manage listed workers or shops. All service providers operate independently.
+            </p>
         </div>
-        <p>
-            <strong>Apna Gaon</strong> operates strictly as a digital directory connecting villagers with local service providers (Tractor Owners, Doctors, Laborers, Caterers, Tent Houses, etc.).
-        </p>
-        <p>
-            We do not employ, supervise, or manage any of the listed workers or vendors. All service providers operate independently.
-        </p>
+    </div>
+
+    <!-- Community Posts & Google Login -->
+    <div class="content-card">
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">💬</div>
+                <h2>Google Sign-In &amp; Community Posts</h2>
+            </div>
+            <ul class="notice-list">
+                <li class="notice-item">
+                    <strong>Respectful Content:</strong> Users signing in with Google to share posts, photos, or comments must keep content respectful, truthful, and relevant to the local community.
+                </li>
+                <li class="notice-item">
+                    <strong>Prohibited Content &amp; Moderation:</strong> Hate speech, harassment, spam, fake news, or abusive media are strictly prohibited. Users can report inappropriate posts, and admins reserve the right to remove content or suspend violating accounts.
+                </li>
+            </ul>
+        </div>
     </div>
 
     <!-- Financial Safety -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">💡</div>
-            <h2>User Safety &amp; Transactions</h2>
-        </div>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">💡</div>
+                <h2>User Safety &amp; Transactions</h2>
+            </div>
 
-        <ul class="notice-list">
-            <li class="notice-item">
-                <strong>Direct Calls &amp; Deals:</strong> All pricing negotiations, hiring agreements, and payments occur directly between the user and vendor via phone calls or in person.
-            </li>
-            <li class="notice-item">
-                <strong>Verification Advised:</strong> Users are advised to verify work quality and identity before making any advance payments.
-            </li>
-        </ul>
+            <ul class="notice-list">
+                <li class="notice-item">
+                    <strong>Direct Calls &amp; Deals:</strong> All pricing, hiring agreements, and payments happen directly between the user and the service provider.
+                </li>
+                <li class="notice-item">
+                    <strong>Verification Advised:</strong> Users are advised to verify work quality, rates, and identity before making any advance payment.
+                </li>
+            </ul>
 
-        <div class="warning-card">
-            <div class="warning-title">⚠️ Disclaimer</div>
-            <div class="warning-desc">
-                Apna Gaon is not liable for any financial disputes, quality issues, or personal arrangements made directly between users and vendors.
+            <div class="warning-card">
+                <div class="warning-title">⚠️ Disclaimer</div>
+                <div class="warning-desc">
+                    Apna Gaon is not liable for any financial disputes, service quality issues, or personal arrangements made directly between users and service providers.
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Vendor Guidelines -->
     <div class="content-card">
-        <div class="section-header">
-            <div class="section-icon">⚖️</div>
-            <h2>Rules for Service Vendors</h2>
+        <div class="card-inner">
+            <div class="section-header">
+                <div class="section-icon">⚖️</div>
+                <h2>Rules for Service Providers</h2>
+            </div>
+            <p>
+                Service providers must submit authentic mobile numbers, accurate village names, and honest service descriptions. All listings are subject to admin approval, and duplicate or fraudulent listings will be rejected or permanently removed.
+            </p>
         </div>
-        <p>
-            Vendors must provide authentic contact details. Any vendor found publishing fraudulent listings or misbehaving with users will be permanently banned from Apna Gaon.
-        </p>
     </div>
 
     <!-- Footer -->

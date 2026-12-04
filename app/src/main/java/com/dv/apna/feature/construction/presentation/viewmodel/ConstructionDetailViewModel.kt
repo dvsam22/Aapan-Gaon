@@ -56,13 +56,11 @@ class ConstructionDetailViewModel @Inject constructor(
 
     private fun loadItems(categoryId: String) {
         viewModelScope.launch {
-            val villageId = preferenceManager.villageId.firstOrNull()
-            if (villageId == null) {
-                _state.update { it.copy(error = UiText.StringResource(R.string.error_village_not_selected)) }
-                return@launch
-            }
+            val blockId = com.dv.apna.core.datastore.PreferenceManager.resolveBlockId(
+                preferenceManager.villageId.firstOrNull()
+            )
 
-            getConstructionItemsUseCase(villageId, categoryId).collectLatest { result ->
+            getConstructionItemsUseCase(blockId, categoryId).collectLatest { result ->
                 when (result) {
                     is Resource.Loading -> {
                         _state.update { it.copy(isLoading = true, error = null, categoryId = categoryId) }

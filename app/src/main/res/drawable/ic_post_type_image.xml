@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Outer rounded square frame -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9.5,4.2L22.5,4.2A5.3,5.3 0,0 1,27.8 9.5L27.8,22.5A5.3,5.3 0,0 1,22.5 27.8L9.5,27.8A5.3,5.3 0,0 1,4.2 22.5L4.2,9.5A5.3,5.3 0,0 1,9.5 4.2Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Top-left sun circle -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10.5,10.5m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
+    <!-- Bottom wave hills fitted inside rounded corners -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4.5,22.0C6.8,19.2 8.4,17.3 10.2,17.3C11.8,17.3 12.8,19.8 14.0,19.8C15.5,19.8 18.2,13.6 20.6,13.6C22.6,13.6 24.8,17.6 27.5,20.8L27.5,22.5A5.0,5.0 0,0 1,22.5 27.5L9.5,27.5A5.0,5.0 0,0 1,4.5 22.5Z" />
+</vector>

@@ -39,78 +39,38 @@ fun LegalPanchayatHubScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDetails: (categoryId: String, title: String) -> Unit
 ) {
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val (legalCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("legal_panchayat")
+    val heroImageUrl = legalCat?.iconUrl
+    val searchQueryState = remember { androidx.compose.runtime.mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+
+    val filteredOptions = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = legalCat?.title?.takeIf { it.isNotBlank() } ?: stringResource(id = R.string.legal_panchayat_hub),
+        onBackClick = onNavigateBack,
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        // Bottom Decoration Image
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            LegalPanchayatTopBar(onBackClick = onNavigateBack)
-
-            val courtLawyersTitle = stringResource(id = R.string.legal_court_lawyers)
-            val panchayatOfficialsTitle = stringResource(id = R.string.legal_panchayat_officials)
-            val seniorCitizensTitle = stringResource(id = R.string.legal_senior_citizens)
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.sdp(), vertical = 8.sdp()),
-                verticalArrangement = Arrangement.spacedBy(12.sdp())
-            ) {
-                item {
-                    LegalPanchayatOptionCard(
-                        title = courtLawyersTitle,
-                        subtitle = stringResource(id = R.string.legal_court_lawyers_desc),
-                        icon = painterResource(id = R.drawable.ic_lawyer),
-                        onClick = { onNavigateToDetails("court_lawyers", courtLawyersTitle) }
-                    )
-                }
-                item {
-                    LegalPanchayatOptionCard(
-                        title = panchayatOfficialsTitle,
-                        subtitle = stringResource(id = R.string.legal_panchayat_officials_desc),
-                        icon = painterResource(id = R.drawable.ic_panchayat_leader),
-                        onClick = { onNavigateToDetails("panchayat_officials", panchayatOfficialsTitle) }
-                    )
-                }
-                item {
-                    LegalPanchayatOptionCard(
-                        title = seniorCitizensTitle,
-                        subtitle = stringResource(id = R.string.legal_senior_citizens_desc),
-                        icon = painterResource(id = R.drawable.ic_elders_respected),
-                        onClick = { onNavigateToDetails("senior_citizens", seniorCitizensTitle) }
-                    )
-                }
-                item {
-                    BannerAdView(remoteConfigManager = remoteConfigManager)
-                }
-            }
+        items(filteredOptions.size) { index ->
+            val sub = filteredOptions[index]
+            val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+            com.dv.apna.core.components.ServiceHubOptionCard(
+                title = sub.title,
+                subtitle = sub.subtitle.ifBlank { "Legal & Panchayat" },
+                imageUrl = subImg,
+                fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.ic_lawyer),
+                onClick = { onNavigateToDetails(sub.id, sub.title) }
+            )
+        }
+        item {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -150,7 +110,7 @@ fun LegalPanchayatTopBar(onBackClick: () -> Unit) {
             text = stringResource(id = R.string.legal_panchayat_hub),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 15.ssp()
+                fontSize = 16.ssp()
             ),
             color = Color.Black,
             maxLines = 1,
@@ -173,7 +133,7 @@ fun LegalPanchayatOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -201,7 +161,7 @@ fun LegalPanchayatOptionCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -210,7 +170,7 @@ fun LegalPanchayatOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -229,7 +189,7 @@ fun LegalPanchayatOptionCard(
                                 lineHeight = 16.ssp()
                             ),
                             color = Color.Black,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         if (!subtitle.isNullOrBlank()) {

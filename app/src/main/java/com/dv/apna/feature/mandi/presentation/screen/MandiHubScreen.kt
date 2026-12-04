@@ -66,7 +66,8 @@ fun MandiHubScreen(
     remoteConfigManager: RemoteConfigManager,
     onNavigateBack: () -> Unit,
     onNavigateToTodayMarket: () -> Unit,
-    onNavigateToLocalBuyers: () -> Unit
+    onNavigateToLocalBuyers: () -> Unit,
+    onNavigateToCategory: (categoryId: String, title: String) -> Unit = { _, _ -> }
 ) {
     LaunchedEffect(Unit) {
         effect.collectLatest { effect ->
@@ -74,69 +75,51 @@ fun MandiHubScreen(
                 MandiEffect.NavigateBack -> onNavigateBack()
                 MandiEffect.NavigateToTodayMarket -> onNavigateToTodayMarket()
                 MandiEffect.NavigateToLocalBuyers -> onNavigateToLocalBuyers()
+                is MandiEffect.NavigateToCategory -> onNavigateToCategory(effect.categoryId, effect.title)
                 is MandiEffect.DialPhone -> { /* Handled in sub-screens or NavGraph */ }
             }
         }
     }
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val categories = com.dv.apna.core.components.rememberServiceCategories()
+    val (mandiCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("mandi")
+    val heroImageUrl = mandiCat?.iconUrl
+    val searchQueryState = remember { androidx.compose.runtime.mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+
+    val filteredOptions = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = mandiCat?.title?.takeIf { it.isNotBlank() } ?: stringResource(id = R.string.mandi_hub),
+        onBackClick = onNavigateBack,
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        // Bottom Decoration Image
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
+        items(filteredOptions.size) { index ->
+            val sub = filteredOptions[index]
+            val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+            com.dv.apna.core.components.ServiceHubOptionCard(
+                title = sub.title,
+                subtitle = sub.subtitle.ifBlank { "Farmers Market (Mandi)" },
+                imageUrl = subImg,
+                fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.mandi),
+                onClick = {
+                    when (sub.id) {
+                        "today_market" -> onEvent(MandiEvent.TodayMarketClick)
+                        "local_buyers" -> onEvent(MandiEvent.LocalBuyersClick)
+                        else -> onEvent(MandiEvent.CategoryClick(sub.id, sub.title))
+                    }
                 }
-        ) {
-            MandiTopBar(title = stringResource(id = R.string.mandi_hub), onBackClick = onNavigateBack)
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.sdp(), vertical = 1.sdp()),
-                verticalArrangement = Arrangement.spacedBy(12.sdp())
-            ) {
-                item {
-                    MandiOptionCard(
-                        title = stringResource(id = R.string.today_mandi_prices),
-                        icon = painterResource(id = R.drawable.market),
-                        onClick = { onEvent(MandiEvent.TodayMarketClick) }
-                    )
-                }
-                item {
-                    MandiOptionCard(
-                        title = stringResource(id = R.string.local_buyers),
-                        icon = painterResource(id = R.drawable.local_buyer),
-                        onClick = { onEvent(MandiEvent.LocalBuyersClick) }
-                    )
-                }
-                item {
-                    BannerAdView(remoteConfigManager = remoteConfigManager)
-                }
-            }
+            )
+        }
+        item {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -181,7 +164,11 @@ fun MandiTopBar(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
 
         if (trailingAction != null) {
@@ -201,7 +188,7 @@ fun MandiOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -228,7 +215,7 @@ fun MandiOptionCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -237,7 +224,7 @@ fun MandiOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -251,7 +238,7 @@ fun MandiOptionCard(
                             fontSize = 14.ssp()
                         ),
                         color = Color.Black,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )

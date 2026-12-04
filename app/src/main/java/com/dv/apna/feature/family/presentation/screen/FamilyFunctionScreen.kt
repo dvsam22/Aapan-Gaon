@@ -38,84 +38,38 @@ fun FamilyFunctionScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDetails: (String) -> Unit
 ) {
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    val (familyCat, subCategories) = com.dv.apna.core.components.rememberSubCategoriesFor("family_function")
+    val heroImageUrl = familyCat?.iconUrl
+    val searchQueryState = remember { androidx.compose.runtime.mutableStateOf("") }
+    val searchQuery = searchQueryState.value
+
+    val filteredOptions = remember(subCategories, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) subCategories else subCategories.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+
+    com.dv.apna.core.components.ServiceHubScaffold(
+        title = familyCat?.title?.takeIf { it.isNotBlank() } ?: "Weddings & Events",
+        onBackClick = onNavigateBack,
+        heroImageUrl = heroImageUrl,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQueryState.value = it }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        // Bottom Decoration Image
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            FamilyFunctionTopBar(onBackClick = onNavigateBack)
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.sdp(), vertical = 8.sdp()),
-                verticalArrangement = Arrangement.spacedBy(12.sdp())
-            ) {
-                item {
-                    FamilyFunctionOptionCard(
-                        title = stringResource(id = R.string.tent_pandal_decor),
-                        icon = painterResource(id = R.drawable.ic_decor),
-                        onClick = { onNavigateToDetails("tent") }
-                    )
-                }
-                item {
-                    FamilyFunctionOptionCard(
-                        title = stringResource(id = R.string.catering_halwai),
-                        icon = painterResource(id = R.drawable.ic_catering),
-                        onClick = { onNavigateToDetails("catering") }
-                    )
-                }
-                item {
-                    FamilyFunctionOptionCard(
-                        title = stringResource(id = R.string.photo_videography),
-                        icon = painterResource(id = R.drawable.ic_camera),
-                        onClick = { onNavigateToDetails("photo") }
-                    )
-                }
-                item {
-                    FamilyFunctionOptionCard(
-                        title = stringResource(id = R.string.dj_sound_band),
-                        icon = painterResource(id = R.drawable.ic_music),
-                        onClick = { onNavigateToDetails("dj") }
-                    )
-                }
-                item {
-                    FamilyFunctionOptionCard(
-                        title = stringResource(id = R.string.marriage_halls_lawns),
-                        icon = painterResource(id = R.drawable.ic_marriage_hall),
-                        onClick = { onNavigateToDetails("marriage_halls") }
-                    )
-                }
-                item {
-                    BannerAdView(remoteConfigManager = remoteConfigManager)
-                }
-            }
+        items(filteredOptions.size) { index ->
+            val sub = filteredOptions[index]
+            val subImg = sub.iconUrl?.takeIf { it.isNotBlank() } ?: heroImageUrl
+            com.dv.apna.core.components.ServiceHubOptionCard(
+                title = sub.title,
+                subtitle = sub.subtitle.ifBlank { "Weddings & Events" },
+                imageUrl = subImg,
+                fallbackIcon = com.dv.apna.core.components.resolveCategoryIconRes(sub.iconKey, R.drawable.ic_family_function),
+                onClick = { onNavigateToDetails(sub.id) }
+            )
+        }
+        item {
+            BannerAdView(remoteConfigManager = remoteConfigManager)
         }
     }
 }
@@ -156,7 +110,11 @@ fun FamilyFunctionTopBar(onBackClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -170,7 +128,7 @@ fun FamilyFunctionOptionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(85.sdp())
+            .height(62.sdp())
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -193,9 +151,12 @@ fun FamilyFunctionOptionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Surface(
-                        modifier = Modifier.size(50.sdp()),
+                        modifier = Modifier.size(42.sdp()),
                         shape = RoundedCornerShape(10.sdp()),
                         color = Color.White,
                         border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
@@ -204,7 +165,7 @@ fun FamilyFunctionOptionCard(
                             Image(
                                 painter = icon,
                                 contentDescription = null,
-                                modifier = Modifier.size(28.sdp())
+                                modifier = Modifier.size(22.sdp())
                             )
                         }
                     }
@@ -217,9 +178,13 @@ fun FamilyFunctionOptionCard(
                             fontWeight = FontWeight.Medium,
                             fontSize = 14.ssp()
                         ),
-                        color = Color.Black
+                        color = Color.Black,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.sdp()))
 
                 Icon(
                     painter = painterResource(id = R.drawable.arrow_circle_right),

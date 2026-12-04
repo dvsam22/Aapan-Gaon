@@ -6,6 +6,7 @@ data class ConstructionItemModel(
     val address: String = "",
     val phone: String = "",
     val image: String = "",
+    val details: String = "",
     val products: List<ConstructionProductModel> = emptyList()
 )
 

@@ -46,7 +46,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Brush
 import com.dv.apna.core.ads.BannerAdView
 import com.dv.apna.core.components.AapanGavSearchBar
+import com.dv.apna.core.components.ServiceDetailsScaffold
+import com.dv.apna.core.components.StandardServiceCard
 import com.dv.apna.core.components.PaginationLoadMoreFooter
+import com.dv.apna.core.components.rememberServiceCategories
 import com.dv.apna.core.components.rememberPaginationState
 import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.theme.MintGradientEnd
@@ -83,6 +86,7 @@ fun MaterialShopsScreen(
         } else {
             state.shops.filter { shop ->
                 shop.name.contains(query, ignoreCase = true) ||
+                shop.details.contains(query, ignoreCase = true) ||
                 shop.materials.any { it.name.contains(query, ignoreCase = true) } ||
                 shop.address.contains(query, ignoreCase = true) ||
                 shop.phone.contains(query, ignoreCase = true)
@@ -90,109 +94,44 @@ fun MaterialShopsScreen(
         }
     }
     val pagination = rememberPaginationState(items = filteredShops)
+    val heroImageUrl = com.dv.apna.core.components.rememberSubCategoryImageUrl("construction", "materials")
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    ServiceDetailsScaffold(
+        title = stringResource(id = R.string.material_shops),
+        availableCount = filteredShops.size,
+        onBackClick = { onEvent(MaterialShopsEvent.BackClick) },
+        heroImageUrl = heroImageUrl,
+        searchQuery = query,
+        onSearchQueryChange = {
+            searchQueryState.value = it
+            pagination.reset()
+        },
+        isLoading = state.isLoading,
+        isEmpty = filteredShops.isEmpty() && state.error == null,
+        emptyMessage = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_shops_found),
+        errorMessage = state.error?.asString(),
+        onRetry = { /* TODO: Refresh */ },
+        listState = pagination.listState,
+        skeletonContent = { ConstructionSkeleton() },
+        bannerContent = { BannerAdView(remoteConfigManager = remoteConfigManager) }
     ) {
-        val (bottomImage, mainContent, error) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            MaterialShopsTopBar(
-                onBackClick = { onEvent(MaterialShopsEvent.BackClick) },
-                availableCount = filteredShops.size
+        itemsIndexed(
+            items = pagination.visibleItems,
+            key = { index, shop -> if (shop.id.isNotBlank()) shop.id else "${shop.name}_$index" }
+        ) { index, shop ->
+            MaterialShopCard(
+                shop = shop,
+                fallbackImageUrl = heroImageUrl,
+                onCallClick = { onEvent(MaterialShopsEvent.CallClick(shop.phone)) }
             )
-
-            AapanGavSearchBar(
-                query = query,
-                onQueryChange = {
-                    searchQueryState.value = it
-                    pagination.reset()
-                }
-            )
-
-            if (state.isLoading) {
-                ConstructionSkeleton()
-            } else {
-                if (filteredShops.isEmpty() && state.error == null) {
-                    AapanGavEmptyData(
-                        message = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_shops_found)
-                    )
-                } else {
-                    LazyColumn(
-                        state = pagination.listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 80.sdp()),
-                        verticalArrangement = Arrangement.spacedBy(10.sdp())
-                    ) {
-                        itemsIndexed(
-                            items = pagination.visibleItems,
-                            key = { index, shop -> if (shop.id.isNotBlank()) shop.id else "${shop.name}_$index" }
-                        ) { index, shop ->
-                            MaterialShopCard(
-                                shop = shop,
-                                onCallClick = { onEvent(MaterialShopsEvent.CallClick(shop.phone)) }
-                            )
-                        }
-                        if (pagination.hasMore) {
-                            item(key = "pagination_load_more") {
-                                PaginationLoadMoreFooter(
-                                    shownCount = pagination.visibleItems.size,
-                                    totalCount = pagination.totalCount,
-                                    nextBatchCount = pagination.nextBatchCount,
-                                    onLoadMore = pagination.loadMore,
-                                    modifier = Modifier.padding(horizontal = 16.sdp())
-                                )
-                            }
-                        }
-                        item(key = "banner_ad_item") {
-                            BannerAdView(remoteConfigManager = remoteConfigManager)
-                        }
-                    }
-                }
-            }
         }
-
-        if (state.error != null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .constrainAs(error) {
-                        top.linkTo(parent.top)
-                        bottom.linkTo(parent.bottom)
-                        start.linkTo(parent.start)
-                        end.linkTo(parent.end)
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                AapanGavErrorScreen(
-                    message = state.error.asString(),
-                    onRetry = { /* TODO: Refresh */ }
+        if (pagination.hasMore) {
+            item(key = "pagination_load_more") {
+                PaginationLoadMoreFooter(
+                    shownCount = pagination.visibleItems.size,
+                    totalCount = pagination.totalCount,
+                    nextBatchCount = pagination.nextBatchCount,
+                    onLoadMore = pagination.loadMore
                 )
             }
         }
@@ -229,12 +168,12 @@ fun MaterialShopsTopBar(onBackClick: () -> Unit, availableCount: Int) {
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 46.sdp()), horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = stringResource(id = R.string.material_shops), style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.SemiBold, fontSize = 16.ssp()
-                ), color = Color.Black
+                ), color = Color.Black, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
                 text = stringResource(id = R.string.available, availableCount), style = MaterialTheme.typography.bodySmall.copy(
@@ -247,143 +186,21 @@ fun MaterialShopsTopBar(onBackClick: () -> Unit, availableCount: Int) {
 
 @Composable
 fun MaterialShopCard(
-    shop: MaterialShopModel, onCallClick: () -> Unit
+    shop: MaterialShopModel,
+    fallbackImageUrl: String? = null,
+    onCallClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.sdp())
-            .shadow(
-                elevation = 8.sdp(),
-                shape = RoundedCornerShape(15.sdp()),
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.3f),
-                spotColor = Color.Black.copy(alpha = 0.3f)
-            ),
-        shape = RoundedCornerShape(15.sdp()),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.sdp(), Color(0xFF2CA074).copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.sdp())
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(50.sdp()),
-                    shape = RoundedCornerShape(12.sdp()),
-                    color = Color(0xFFEEF7F6),
-                    border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.iv_material_shpos),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.sdp()),
-                            tint = Color(0xFF2CA074)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.sdp()))
-
-                Column {
-                    Text(
-                        text = shop.name, style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium, fontSize = 14.ssp()
-                        ), color = Color.Black
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.iv_location),
-                            contentDescription = null,
-                            modifier = Modifier.size(12.sdp()),
-                            tint = Color(0xFF2CA074)
-                        )
-                        Spacer(modifier = Modifier.width(4.sdp()))
-                        Text(
-                            text = shop.address, style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(), color = Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            if (shop.materials.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(16.sdp()))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.receipt),
-                        contentDescription = null,
-                        modifier = Modifier.size(14.sdp()),
-                        tint = Color(0xFF2CA074)
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Text(
-                        text = stringResource(id = R.string.materials_available), style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium, fontSize = 12.ssp()
-                        ), color = Color.Black
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.sdp()))
-
-                shop.materials.forEach { material ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 4.sdp(), bottom = 3.sdp()),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 4.sdp())
-                                .size(6.sdp())
-                                .background(Color(0xFF38C792), CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(8.sdp()))
-                        Text(
-                            text = "${material.name} - ₹${material.price} / ${material.unit}",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(), color = Color.Black.copy(alpha = 0.7f)
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Button(
-                onClick = onCallClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.sdp()),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38C792)),
-                shape = RoundedCornerShape(27.sdp()),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.iv_call),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.sdp()),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Text(
-                        text = stringResource(id = R.string.call_now), style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium, fontSize = 14.ssp()
-                        ), color = Color.White
-                    )
-                }
-            }
-        }
-    }
+    StandardServiceCard(
+        name = shop.name,
+        village = shop.address,
+        detailsNote = shop.details.ifBlank {
+            shop.materials.joinToString("\n") { "${it.name} - ₹${it.price} / ${it.unit}" }
+        },
+        iconPainter = painterResource(id = R.drawable.iv_material_shpos),
+        imageUrl = shop.image,
+        fallbackImageUrl = fallbackImageUrl,
+        onCallClick = onCallClick
+    )
 }
 
 @Preview(showBackground = true)

@@ -3,6 +3,7 @@ package com.dv.apna.feature.business.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dv.apna.R
+import com.dv.apna.core.catalog.domain.repository.ServiceCatalogRepository
 import com.dv.apna.core.common.Resource
 import com.dv.apna.core.common.UiText
 import com.dv.apna.core.datastore.PreferenceManager
@@ -29,7 +30,8 @@ import javax.inject.Inject
 class AddBusinessViewModel @Inject constructor(
     private val submitBusinessUseCase: SubmitBusinessUseCase,
     private val preferenceManager: PreferenceManager,
-    private val languageRepository: LanguageRepository
+    private val languageRepository: LanguageRepository,
+    private val serviceCatalogRepository: ServiceCatalogRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AddBusinessState())
@@ -44,6 +46,36 @@ class AddBusinessViewModel @Inject constructor(
 
     init {
         loadCurrentVillage()
+        observeDynamicCategories()
+    }
+
+    private fun observeDynamicCategories() {
+        viewModelScope.launch {
+            serviceCatalogRepository.observeCategories().collectLatest { categories ->
+                val map = linkedMapOf<String, List<String>>()
+                categories
+                    .filter { it.isActive && it.id != "news" }
+                    .sortedBy { it.order }
+                    .forEach { cat ->
+                        val title = cat.title.trim()
+                        if (title.isNotEmpty()) {
+                            val subs = cat.subCategories
+                                .filter { it.isActive }
+                                .sortedBy { it.order }
+                                .map { it.title.trim() }
+                                .filter { it.isNotEmpty() }
+                            map[title] = subs
+                        }
+                    }
+                map[BusinessCategoryHierarchy.OTHER_CATEGORY] = emptyList()
+                _state.update {
+                    it.copy(
+                        mainCategories = map.keys.toList(),
+                        subcategoriesByMain = map
+                    )
+                }
+            }
+        }
     }
 
     private fun loadCurrentVillage() {
@@ -78,7 +110,7 @@ class AddBusinessViewModel @Inject constructor(
                 _state.update { it.copy(selectedCategory = event.category, errorMessage = null) }
             }
             is AddBusinessEvent.MainCategorySelected -> {
-                val hasSub = BusinessCategoryHierarchy.hasSubcategories(event.mainCategory)
+                val hasSub = _state.value.subcategoriesByMain[event.mainCategory].orEmpty().isNotEmpty()
                 _state.update {
                     it.copy(
                         selectedMainCategory = event.mainCategory,
@@ -105,13 +137,19 @@ class AddBusinessViewModel @Inject constructor(
                 _state.update { it.copy(address = event.address, errorMessage = null) }
             }
             is AddBusinessEvent.DescriptionChanged -> {
-                _state.update { it.copy(description = event.description) }
+                _state.update { it.copy(description = event.description.take(300)) }
+            }
+            is AddBusinessEvent.ImageSelected -> {
+                _state.update { it.copy(selectedImageUri = event.uri, errorMessage = null) }
             }
             AddBusinessEvent.ResetForm -> {
+                val current = _state.value
                 _state.update {
                     AddBusinessState(
                         villageId = defaultBlockId,
                         villageName = defaultBlockName,
+                        mainCategories = current.mainCategories,
+                        subcategoriesByMain = current.subcategoriesByMain,
                         address = ""
                     )
                 }
@@ -124,19 +162,16 @@ class AddBusinessViewModel @Inject constructor(
 
     private fun validateAndSubmit() {
         val s = _state.value
-        if (s.contactName.trim().isEmpty()) {
+        val resolvedName = s.businessName.trim().ifEmpty { s.contactName.trim() }
+        if (resolvedName.isEmpty()) {
             _state.update { it.copy(errorMessage = UiText.StringResource(R.string.error_name_empty)) }
-            return
-        }
-        if (s.businessName.trim().isEmpty()) {
-            _state.update { it.copy(errorMessage = UiText.StringResource(R.string.error_business_name_empty)) }
             return
         }
         if (s.selectedMainCategory.trim().isEmpty()) {
             _state.update { it.copy(errorMessage = UiText.StringResource(R.string.error_category_empty)) }
             return
         }
-        val hasSubcategories = BusinessCategoryHierarchy.hasSubcategories(s.selectedMainCategory)
+        val hasSubcategories = s.subcategoriesByMain[s.selectedMainCategory].orEmpty().isNotEmpty()
         if (hasSubcategories && s.selectedSubCategory.trim().isEmpty()) {
             _state.update { it.copy(errorMessage = UiText.StringResource(R.string.error_subcategory_empty)) }
             return
@@ -160,9 +195,10 @@ class AddBusinessViewModel @Inject constructor(
                 s.selectedMainCategory.trim()
             }
 
+            val resolvedName = s.businessName.trim().ifEmpty { s.contactName.trim() }
             val model = BusinessRegistrationModel(
-                contactName = s.contactName.trim(),
-                businessName = s.businessName.trim(),
+                contactName = resolvedName,
+                businessName = resolvedName,
                 category = effectiveCategory,
                 mainCategory = s.selectedMainCategory.trim(),
                 subCategory = s.selectedSubCategory.trim().ifEmpty { null },
@@ -172,7 +208,8 @@ class AddBusinessViewModel @Inject constructor(
                 blockId = defaultBlockId,
                 blockName = defaultBlockName,
                 villageId = resolvedVillageId,
-                villageName = resolvedVillageName
+                villageName = resolvedVillageName,
+                imageUrl = s.selectedImageUri
             )
 
             submitBusinessUseCase(model).collect { result ->
@@ -185,6 +222,7 @@ class AddBusinessViewModel @Inject constructor(
                             it.copy(
                                 isLoading = false,
                                 isSubmittedSuccess = true,
+                                uploadedImageUrl = result.data,
                                 errorMessage = null
                             )
                         }

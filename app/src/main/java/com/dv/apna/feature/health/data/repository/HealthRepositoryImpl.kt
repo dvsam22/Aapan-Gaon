@@ -33,6 +33,18 @@ class HealthRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getHealthByCategory(villageId: String, categoryId: String): Flow<Resource<List<DoctorModel>>> = flow {
+        emit(Resource.Loading())
+        try {
+            val languageCode = preferenceManager.languageCode.firstOrNull() ?: "en"
+            val data = dataSource.getHealthData(villageId, categoryId)
+                .map { it.toDoctorModel(languageCode) }
+            emit(Resource.Success(data))
+        } catch (e: Exception) {
+            emit(Resource.Error(e.message ?: "Unknown error"))
+        }
+    }
+
     override fun getHospitals(villageId: String): Flow<Resource<List<HospitalModel>>> = flow {
         emit(Resource.Loading())
         try {

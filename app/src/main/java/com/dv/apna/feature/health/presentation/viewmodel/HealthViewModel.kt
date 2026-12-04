@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.dv.apna.core.common.Resource
 import com.dv.apna.core.common.UiText
 import com.dv.apna.core.datastore.PreferenceManager
+import com.dv.apna.feature.health.domain.repository.HealthRepository
 import com.dv.apna.feature.health.domain.usecase.*
 import com.dv.apna.feature.health.presentation.effect.HealthEffect
 import com.dv.apna.feature.health.presentation.event.HealthEvent
@@ -33,6 +34,7 @@ class HealthViewModel @Inject constructor(
     private val getPharmaciesUseCase: GetPharmaciesUseCase,
     private val getAmbulancesUseCase: GetAmbulancesUseCase,
     private val getPoliceUseCase: GetPoliceUseCase,
+    private val healthRepository: HealthRepository,
     private val preferenceManager: PreferenceManager
 ) : ViewModel() {
 
@@ -49,10 +51,10 @@ class HealthViewModel @Inject constructor(
     private fun loadHealthData() {
         viewModelScope.launch {
             combine(
-                preferenceManager.villageId.filterNotNull(),
+                preferenceManager.villageId,
                 preferenceManager.languageCode
             ) { villageId, _ ->
-                villageId
+                PreferenceManager.resolveBlockId(villageId)
             }.onEach { villageId ->
                 fetchDoctors(villageId)
                 fetchHospitals(villageId)
@@ -60,6 +62,37 @@ class HealthViewModel @Inject constructor(
                 fetchAmbulances(villageId)
                 fetchPolice(villageId)
             }.launchIn(viewModelScope)
+        }
+    }
+
+    fun loadCategory(categoryId: String) {
+        viewModelScope.launch {
+            val blockId = PreferenceManager.resolveBlockId(preferenceManager.villageId.firstOrNull())
+            healthRepository.getHealthByCategory(blockId, categoryId).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        _state.update {
+                            it.copy(
+                                categoryDoctors = result.data ?: emptyList(),
+                                isCategoryLoading = false,
+                                error = null
+                            )
+                        }
+                    }
+                    is Resource.Error -> {
+                        _state.update {
+                            it.copy(
+                                categoryDoctors = emptyList(),
+                                isCategoryLoading = false,
+                                error = UiText.DynamicString(result.message ?: "Unknown error")
+                            )
+                        }
+                    }
+                    is Resource.Loading -> {
+                        _state.update { it.copy(isCategoryLoading = true, error = null) }
+                    }
+                }
+            }
         }
     }
 
@@ -168,6 +201,9 @@ class HealthViewModel @Inject constructor(
             }
             HealthEvent.PoliceClick -> {
                 viewModelScope.launch { _effect.emit(HealthEffect.NavigateToPolice) }
+            }
+            is HealthEvent.CategoryClick -> {
+                viewModelScope.launch { _effect.emit(HealthEffect.NavigateToCategory(event.categoryId, event.title)) }
             }
             is HealthEvent.CallClick -> {
                 viewModelScope.launch { _effect.emit(HealthEffect.DialPhone(event.phone)) }

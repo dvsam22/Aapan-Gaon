@@ -8,4 +8,5 @@ sealed interface HealthEffect {
     data object NavigateToPharmacy : HealthEffect
     data object NavigateToAmbulance : HealthEffect
     data object NavigateToPolice : HealthEffect
+    data class NavigateToCategory(val categoryId: String, val title: String) : HealthEffect
 }

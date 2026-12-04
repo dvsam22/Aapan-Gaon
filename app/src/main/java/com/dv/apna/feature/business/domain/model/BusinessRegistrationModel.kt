@@ -12,5 +12,6 @@ data class BusinessRegistrationModel(
     val blockId: String? = null,
     val blockName: String? = null,
     val villageId: String? = null,
-    val villageName: String? = null
+    val villageName: String? = null,
+    val imageUrl: String? = null
 )

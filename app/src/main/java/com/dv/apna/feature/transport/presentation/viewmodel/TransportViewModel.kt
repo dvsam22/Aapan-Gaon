@@ -37,6 +37,22 @@ class TransportViewModel @Inject constructor(
     private val _effect = MutableSharedFlow<TransportEffect>()
     val effect = _effect.asSharedFlow()
 
+    companion object {
+        val ALL_TRANSPORT_SERVICES = listOf(
+            TransportService(UiText.StringResource(R.string.transport_two_wheeler), R.drawable.transport, "two_wheeler"),
+            TransportService(UiText.StringResource(R.string.transport_three_wheeler), R.drawable.pickup, "three_wheeler"),
+            TransportService(UiText.StringResource(R.string.transport_four_wheeler), R.drawable.iv_car, "car"),
+            TransportService(UiText.StringResource(R.string.transport_four_plus_wheeler), R.drawable.ic_loader, "loader"),
+            TransportService(UiText.StringResource(R.string.transport_daily_service), R.drawable.pickup, "daily_service"),
+            TransportService(UiText.StringResource(R.string.transport_jcb_poclain), R.drawable.ic_jcb, "jcb"),
+            TransportService(UiText.StringResource(R.string.transport_dumper_truck), R.drawable.ic_loader, "dumper_truck"),
+            TransportService(UiText.StringResource(R.string.transport_new_vehicle), R.drawable.iv_car, "new_vehicle"),
+            TransportService(UiText.StringResource(R.string.transport_two_wheeler_repair), R.drawable.construction, "two_wheeler_repair"),
+            TransportService(UiText.StringResource(R.string.transport_four_wheeler_repair), R.drawable.construction, "four_wheeler_repair"),
+            TransportService(UiText.StringResource(R.string.transport_drivers), R.drawable.person, "drivers")
+        )
+    }
+
     init {
         getTransportServices()
         checkTransportDetails()
@@ -45,14 +61,7 @@ class TransportViewModel @Inject constructor(
     private fun checkTransportDetails() {
         val categoryId = savedStateHandle.get<String>("categoryId")
         if (categoryId != null) {
-            val services = listOf(
-                TransportService(UiText.StringResource(R.string.tractor), R.drawable.transport, "tractor"),
-                TransportService(UiText.StringResource(R.string.car), R.drawable.iv_car, "car"),
-                TransportService(UiText.StringResource(R.string.pickup), R.drawable.pickup, "pickup"),
-                TransportService(UiText.StringResource(R.string.loader), R.drawable.ic_loader, "loader"),
-                TransportService(UiText.StringResource(R.string.jcb), R.drawable.ic_jcb, "jcb")
-            )
-            val service = services.find { it.categoryId == categoryId }
+            val service = ALL_TRANSPORT_SERVICES.find { it.categoryId == categoryId }
             _state.update { it.copy(
                 selectedCategory = categoryId,
                 selectedCategoryTitle = service?.title ?: UiText.DynamicString(categoryId)
@@ -62,14 +71,7 @@ class TransportViewModel @Inject constructor(
     }
 
     private fun getTransportServices() {
-        val services = listOf(
-            TransportService(UiText.StringResource(R.string.tractor), R.drawable.transport, "tractor"),
-            TransportService(UiText.StringResource(R.string.car), R.drawable.iv_car, "car"),
-            TransportService(UiText.StringResource(R.string.pickup), R.drawable.pickup, "pickup"),
-            TransportService(UiText.StringResource(R.string.loader), R.drawable.ic_loader, "loader"),
-            TransportService(UiText.StringResource(R.string.jcb), R.drawable.ic_jcb, "jcb")
-        )
-        _state.update { it.copy(services = services) }
+        _state.update { it.copy(services = ALL_TRANSPORT_SERVICES) }
     }
 
     fun onEvent(event: TransportEvent) {
@@ -91,24 +93,22 @@ class TransportViewModel @Inject constructor(
 
     private fun getTransportDetails(categoryId: String) {
         viewModelScope.launch {
-            val villageId = preferenceManager.villageId.firstOrNull()
-            if (villageId != null) {
-                getTransportByCategoryUseCase(villageId, categoryId).onEach { result ->
-                    when (result) {
-                        is Resource.Success -> {
-                            _state.update { it.copy(transportDetails = result.data ?: emptyList(), isLoading = false) }
-                        }
-                        is Resource.Error -> {
-                            _state.update { it.copy(error = UiText.DynamicString(result.message ?: "Unknown error"), isLoading = false) }
-                        }
-                        is Resource.Loading -> {
-                            _state.update { it.copy(isLoading = true) }
-                        }
+            val blockId = com.dv.apna.core.datastore.PreferenceManager.resolveBlockId(
+                preferenceManager.villageId.firstOrNull()
+            )
+            getTransportByCategoryUseCase(blockId, categoryId).onEach { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        _state.update { it.copy(transportDetails = result.data ?: emptyList(), isLoading = false, error = null) }
                     }
-                }.launchIn(viewModelScope)
-            } else {
-                _state.update { it.copy(error = UiText.StringResource(R.string.error_village_not_selected), isLoading = false) }
-            }
+                    is Resource.Error -> {
+                        _state.update { it.copy(error = UiText.DynamicString(result.message ?: "Unknown error"), isLoading = false) }
+                    }
+                    is Resource.Loading -> {
+                        _state.update { it.copy(isLoading = true, error = null) }
+                    }
+                }
+            }.launchIn(viewModelScope)
         }
     }
 }

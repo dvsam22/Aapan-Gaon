@@ -5,6 +5,8 @@ data class MaterialShopModel(
     val name: String = "",
     val address: String = "",
     val phone: String = "",
+    val details: String = "",
+    val image: String = "",
     val materials: List<MaterialTypePrice> = emptyList()
 )
 

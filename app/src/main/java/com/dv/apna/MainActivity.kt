@@ -21,18 +21,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import android.content.res.Configuration
-import java.util.Locale
-import android.content.ContextWrapper
 import android.content.Intent
-import android.content.res.AssetManager
-import android.content.res.Resources
 import androidx.navigation.NavHostController
 import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.utils.InAppUpdateManager
@@ -66,40 +55,13 @@ class MainActivity : AppCompatActivity() {
         val type = intent?.getStringExtra("type") ?: intent?.getStringExtra("notification_type")
 
         setContent {
-            val languageCodeState = preferenceManager.languageCode.collectAsState(initial = "en")
-            val languageCode = languageCodeState.value ?: "en"
-
-            val context = LocalContext.current
-            val locale = remember(languageCode) { Locale(languageCode) }
-            val config = remember(languageCode) {
-                Configuration(context.resources.configuration).apply {
-                    setLocale(locale)
-                }
-            }
-            val localizedContext = remember(languageCode) {
-                val configContext = context.createConfigurationContext(config)
-                object : ContextWrapper(context) {
-                    override fun getResources(): Resources {
-                        return configContext.resources
-                    }
-                    override fun getAssets(): AssetManager {
-                        return configContext.assets
-                    }
-                }
-            }
-
-            CompositionLocalProvider(
-                LocalContext provides localizedContext,
-                LocalConfiguration provides config
-            ) {
-                AapanGavTheme {
-                    val controller = rememberNavController()
-                    navController = controller
-                    RootNavGraph(
-                        navController = controller, 
-                        startDestination = Route.Splash(notificationId = id, notificationType = type)
-                    )
-                }
+            AapanGavTheme {
+                val controller = rememberNavController()
+                navController = controller
+                RootNavGraph(
+                    navController = controller,
+                    startDestination = Route.Splash(notificationId = id, notificationType = type)
+                )
             }
         }
     }
@@ -116,8 +78,7 @@ class MainActivity : AppCompatActivity() {
                     "notice" -> if (!id.isNullOrBlank()) nav.navigate(Route.NoticeDetails(id)) else nav.navigate(Route.News)
                     "mandi", "mandi_buyers" -> nav.navigate(Route.TodayMarket)
                     "family", "family_tent", "family_catering", "family_dj", "family_halls" -> nav.navigate(Route.FamilyFunction)
-                    "labour" -> nav.navigate(Route.LabourBoard)
-                    "construction" -> nav.navigate(Route.Construction)
+                    "labour", "construction" -> nav.navigate(Route.Construction)
                     "transport" -> nav.navigate(Route.Transport)
                     "health" -> nav.navigate(Route.Health)
                     "add_business" -> nav.navigate(Route.AddBusiness)

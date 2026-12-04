@@ -58,6 +58,19 @@ class FamilyFunctionViewModel @Inject constructor(
                 "photo" -> UiText.StringResource(R.string.photo_videography)
                 "dj" -> UiText.StringResource(R.string.dj_sound_band)
                 "marriage_halls" -> UiText.StringResource(R.string.marriage_halls_lawns)
+                "pandit_ji" -> UiText.StringResource(R.string.wedding_pandit_ji)
+                "wedding_card" -> UiText.StringResource(R.string.wedding_card_poster)
+                "pooja_samagri" -> UiText.StringResource(R.string.wedding_pooja_samagri)
+                "jewellery" -> UiText.StringResource(R.string.wedding_jewellery)
+                "salon_parlor" -> UiText.StringResource(R.string.wedding_salon_parlor)
+                "mehndi" -> UiText.StringResource(R.string.wedding_mehndi)
+                "wedding_clothes" -> UiText.StringResource(R.string.wedding_clothes_rental)
+                "pagdi_talwar" -> UiText.StringResource(R.string.wedding_pagdi_talwar)
+                "ghodi_baggi" -> UiText.StringResource(R.string.wedding_ghodi_baggi)
+                "flower_car_decor" -> UiText.StringResource(R.string.wedding_flower_car_decor)
+                "utensils_furniture" -> UiText.StringResource(R.string.wedding_utensils_furniture)
+                "disposable_water_ice" -> UiText.StringResource(R.string.wedding_disposable_water_ice)
+                "fireworks_spray" -> UiText.StringResource(R.string.wedding_fireworks_spray)
                 else -> UiText.DynamicString(route.categoryId)
             }
             _state.update { it.copy(
@@ -93,10 +106,10 @@ class FamilyFunctionViewModel @Inject constructor(
     private fun fetchDetails(categoryId: String) {
         loadJob?.cancel()
         loadJob = combine(
-            preferenceManager.villageId.filterNotNull(),
+            preferenceManager.villageId,
             preferenceManager.languageCode
         ) { villageId, _ ->
-            villageId
+            PreferenceManager.resolveBlockId(villageId)
         }.flatMapLatest { villageId ->
             getFamilyFunctionsByCategoryUseCase(villageId, categoryId)
         }

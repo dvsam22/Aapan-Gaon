@@ -7,4 +7,6 @@ sealed interface ConstructionEvent {
     data object HardwareShopsClick : ConstructionEvent
     data object LinterMachineClick : ConstructionEvent
     data object ShutteringClick : ConstructionEvent
+    data class CategoryClick(val categoryId: String, val title: String) : ConstructionEvent
+    data class WorkerCategoryClick(val labourCategoryId: String) : ConstructionEvent
 }

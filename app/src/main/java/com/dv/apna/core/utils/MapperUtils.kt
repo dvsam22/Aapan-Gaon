@@ -14,3 +14,11 @@ fun Any?.toLocalizedSafeString(languageCode: String): String {
         else -> ""
     }
 }
+
+fun firstLocalizedNonBlank(languageCode: String, vararg values: Any?): String {
+    for (value in values) {
+        val text = value.toLocalizedSafeString(languageCode).trim()
+        if (text.isNotBlank()) return text
+    }
+    return ""
+}

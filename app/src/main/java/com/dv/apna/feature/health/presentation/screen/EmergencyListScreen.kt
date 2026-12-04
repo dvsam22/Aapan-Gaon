@@ -43,8 +43,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Brush
 import com.dv.apna.core.ads.BannerAdView
 import com.dv.apna.core.components.AapanGavSearchBar
+import com.dv.apna.core.components.ServiceDetailsScaffold
+import com.dv.apna.core.components.StandardServiceCard
 import com.dv.apna.core.components.PaginationLoadMoreFooter
 import com.dv.apna.core.components.rememberPaginationState
+import com.dv.apna.core.components.rememberServiceCategories
 import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.theme.MintGradientEnd
 import com.dv.apna.core.theme.MintGradientMiddle
@@ -88,100 +91,51 @@ fun EmergencyListScreen(
         }
     }
     val pagination = rememberPaginationState(items = filteredList)
+    val categories = rememberServiceCategories()
+    val heroImageUrl = remember(categories) {
+        categories.find { it.id == "health" }?.iconUrl
+    }
 
-    ConstraintLayout(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MintGradientStart, MintGradientMiddle, MintGradientEnd)))
+    ServiceDetailsScaffold(
+        title = title,
+        availableCount = filteredList.size,
+        onBackClick = { onEvent(HealthEvent.BackClick) },
+        heroImageUrl = heroImageUrl,
+        searchQuery = query,
+        onSearchQueryChange = {
+            searchQueryState.value = it
+            pagination.reset()
+        },
+        isLoading = isLoading,
+        isEmpty = filteredList.isEmpty() && error == null,
+        emptyMessage = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_records_found),
+        errorMessage = error?.asString(),
+        onRetry = { /* TODO: Refresh */ },
+        listState = pagination.listState,
+        skeletonContent = { HealthSkeleton() },
+        bannerContent = { BannerAdView(remoteConfigManager = remoteConfigManager) }
     ) {
-        val (bottomImage, mainContent) = createRefs()
-
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .constrainAs(bottomImage) {
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                },
-            contentScale = ContentScale.FillWidth
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .constrainAs(mainContent) {
-                    top.linkTo(parent.top)
-                    bottom.linkTo(parent.bottom)
-                    start.linkTo(parent.start)
-                    end.linkTo(parent.end)
-                }
-        ) {
-            EmergencyTopBar(title = title, onBackClick = { onEvent(HealthEvent.BackClick) })
-            AapanGavSearchBar(
-                query = query,
-                onQueryChange = {
-                    searchQueryState.value = it
-                    pagination.reset()
-                }
+        itemsIndexed(
+            items = pagination.visibleItems,
+            key = { index, item -> if (item.id.isNotBlank()) item.id else "${item.name}_$index" }
+        ) { _, item ->
+            EmergencyItemCard(
+                name = item.name,
+                address = item.address,
+                type = item.specialization,
+                phone = item.phone,
+                fallbackImageUrl = heroImageUrl,
+                onCallClick = { onEvent(HealthEvent.CallClick(item.phone)) }
             )
-
-            if (isLoading) {
-                HealthSkeleton()
-            } else {
-                if (filteredList.isEmpty() && error == null) {
-                    AapanGavEmptyData(
-                        message = if (query.isNotEmpty()) stringResource(id = R.string.no_results_found) else stringResource(id = R.string.no_records_found)
-                    )
-                } else {
-                    LazyColumn(
-                        state = pagination.listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.sdp(),
-                            end = 16.sdp(),
-                            top = 1.sdp(),
-                            bottom = 80.sdp()
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.sdp())
-                    ) {
-                        itemsIndexed(
-                            items = pagination.visibleItems,
-                            key = { index, item -> if (item.id.isNotBlank()) item.id else "${item.name}_$index" }
-                        ) { _, item ->
-                            EmergencyItemCard(
-                                name = item.name,
-                                address = item.address,
-                                type = item.specialization,
-                                phone = item.phone,
-                                onCallClick = { onEvent(HealthEvent.CallClick(item.phone)) }
-                            )
-                        }
-                        if (pagination.hasMore) {
-                            item(key = "pagination_load_more") {
-                                PaginationLoadMoreFooter(
-                                    shownCount = pagination.visibleItems.size,
-                                    totalCount = pagination.totalCount,
-                                    nextBatchCount = pagination.nextBatchCount,
-                                    onLoadMore = pagination.loadMore
-                                )
-                            }
-                        }
-                        item(key = "banner_ad_item") {
-                            BannerAdView(remoteConfigManager = remoteConfigManager)
-                        }
-                    }
-                }
-            }
         }
-
-        if (error != null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AapanGavErrorScreen(message = error.asString(), onRetry = { /* TODO: Refresh */ })
+        if (pagination.hasMore) {
+            item(key = "pagination_load_more") {
+                PaginationLoadMoreFooter(
+                    shownCount = pagination.visibleItems.size,
+                    totalCount = pagination.totalCount,
+                    nextBatchCount = pagination.nextBatchCount,
+                    onLoadMore = pagination.loadMore
+                )
             }
         }
     }
@@ -223,7 +177,11 @@ fun EmergencyTopBar(title: String, onBackClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.ssp()
             ),
-            modifier = Modifier.align(Alignment.Center)
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 46.sdp())
         )
     }
 }
@@ -234,135 +192,15 @@ fun EmergencyItemCard(
     address: String,
     type: String,
     phone: String,
+    fallbackImageUrl: String? = null,
     onCallClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 8.sdp(),
-                shape = RoundedCornerShape(15.sdp()),
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.3f),
-                spotColor = Color.Black.copy(alpha = 0.3f)
-            ),
-        shape = RoundedCornerShape(15.sdp()),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.sdp(), Color(0xFF2CA074).copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.sdp())
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    modifier = Modifier.size(50.sdp()),
-                    shape = RoundedCornerShape(12.sdp()),
-                    color = Color(0xFFEEF7F6),
-                    border = BorderStroke(1.sdp(), Color(0xFF38C792).copy(alpha = 0.4f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(32.sdp()),
-                            tint = Color(0xFF38C792)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(12.sdp()))
-
-                Column {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.Black
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.sdp()),
-                            tint = Color(0xFF2CA074)
-                        )
-                        Spacer(modifier = Modifier.width(4.sdp()))
-                        Text(
-                            text = address,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.ssp(),
-                                color = Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.receipt),
-                    contentDescription = null,
-                    modifier = Modifier.size(14.sdp()),
-                    tint = Color(0xFF2CA074)
-                )
-                Spacer(modifier = Modifier.width(8.sdp()))
-                Text(
-                    text = stringResource(id = R.string.info_label),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.ssp()
-                    ),
-                    color = Color.Black
-                )
-                Spacer(modifier = Modifier.width(4.sdp()))
-                Text(
-                    text = type,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.ssp(),
-                        color = Color.Black.copy(alpha = 0.7f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            Button(
-                onClick = onCallClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.sdp()),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38C792)),
-                shape = RoundedCornerShape(27.sdp()),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.iv_call),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.sdp()),
-                        tint = Color.White
-                    )
-                    Spacer(modifier = Modifier.width(8.sdp()))
-                    Text(
-                        text = stringResource(id = R.string.call_now),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.ssp()
-                        ),
-                        color = Color.White
-                    )
-                }
-            }
-        }
-    }
+    StandardServiceCard(
+        name = name,
+        village = address,
+        detailsNote = type,
+        iconVector = Icons.Default.Person,
+        fallbackImageUrl = fallbackImageUrl,
+        onCallClick = onCallClick
+    )
 }

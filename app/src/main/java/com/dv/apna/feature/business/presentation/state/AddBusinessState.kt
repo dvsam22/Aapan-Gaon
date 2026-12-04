@@ -13,6 +13,10 @@ data class AddBusinessState(
     val description: String = "",
     val villageId: String? = null,
     val villageName: String? = null,
+    val mainCategories: List<String> = emptyList(),
+    val subcategoriesByMain: Map<String, List<String>> = emptyMap(),
+    val selectedImageUri: String? = null,
+    val uploadedImageUrl: String? = null,
     val isLoading: Boolean = false,
     val isSubmittedSuccess: Boolean = false,
     val errorMessage: UiText? = null

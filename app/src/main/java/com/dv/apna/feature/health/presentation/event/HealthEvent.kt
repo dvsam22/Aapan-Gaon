@@ -13,6 +13,7 @@ sealed interface HealthEvent {
     data object PharmacyClick : HealthEvent
     data object AmbulanceClick : HealthEvent
     data object PoliceClick : HealthEvent
+    data class CategoryClick(val categoryId: String, val title: String) : HealthEvent
     data class DoctorClick(val doctor: DoctorModel) : HealthEvent
     data class HospitalClick(val hospital: HospitalModel) : HealthEvent
     data class PharmacyClickDetail(val pharmacy: PharmacyModel) : HealthEvent

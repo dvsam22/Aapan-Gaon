@@ -185,7 +185,7 @@ fun TodayMarketScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(id = R.string.crop_or_item),
+                                text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.crop_or_item)),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.ssp()
@@ -194,7 +194,7 @@ fun TodayMarketScreen(
                                 modifier = Modifier.weight(1.5f)
                             )
                             Text(
-                                text = stringResource(id = R.string.unit),
+                                text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.unit)),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.ssp()
@@ -204,7 +204,7 @@ fun TodayMarketScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = stringResource(id = R.string.price),
+                                text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.price)),
                                 style = MaterialTheme.typography.bodyLarge.copy(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 14.ssp()
@@ -320,7 +320,7 @@ fun TodayMarketScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.sdp()))
                                 Text(
-                                    text = stringResource(id = R.string.send_on_whatsapp),
+                                    text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.send_on_whatsapp)),
                                     color = Color.White,
                                     fontSize = 13.ssp(),
                                     fontWeight = FontWeight.SemiBold
