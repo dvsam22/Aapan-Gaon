@@ -2,7 +2,6 @@ package com.dv.apna.feature.posts.presentation.screen
 
 import android.content.Intent
 import androidx.compose.animation.core.animateFloat
-import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -72,7 +71,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -249,16 +247,8 @@ fun PostsTabContent(
         )
     }
 
-    val sheetBackdropBlur = if (activePostId != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(3.dp)
-    } else {
-        Modifier
-    }
-
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .then(sheetBackdropBlur)
+        modifier = modifier.fillMaxSize()
     ) {
         // Same Pill Search + Notification Bell Header as HomeScreen
         Row(
@@ -893,7 +883,7 @@ private fun CommentsBottomSheet(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 30.sdp(), topEnd = 30.sdp()),
         containerColor = Color.White,
-        scrimColor = Color.Black.copy(alpha = 0.22f),
+        scrimColor = Color.Black.copy(alpha = 0.35f),
         dragHandle = null
     ) {
         Column(

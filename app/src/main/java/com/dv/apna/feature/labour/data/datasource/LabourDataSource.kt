@@ -10,14 +10,19 @@ class LabourDataSource @Inject constructor(
 ) : FirestoreDataSource(firestore) {
 
     suspend fun getLabours(villageId: String, categoryId: String): List<LabourDto> {
-        val (subCollection, resolvedCategoryId) = when (categoryId.lowercase()) {
-            "tailor", "tailor_gents_ladies" -> "fashion" to "tailor_gents_ladies"
-            else -> "construction" to categoryId
+        val (subCollection, categoryIds) = when (categoryId.lowercase()) {
+            "tailor", "tailor_gents_ladies" -> "fashion" to listOf("tailor", "tailor_gents_ladies")
+            "rajmistri", "construction_contractor" -> "construction" to listOf("rajmistri", "construction_contractor")
+            "electrician", "construction_electrician" -> "construction" to listOf("electrician", "construction_electrician")
+            "plumber", "construction_plumber" -> "construction" to listOf("plumber", "construction_plumber")
+            "painter", "construction_painter" -> "construction" to listOf("painter", "construction_painter")
+            "carpenter", "construction_carpenter_furniture" -> "construction" to listOf("carpenter", "construction_carpenter_furniture")
+            else -> "construction" to listOf(categoryId)
         }
-        return fetchBlockDocuments(
+        return fetchBlockDocumentsByCategories(
             locationId = villageId,
             subCollection = subCollection,
-            categoryId = resolvedCategoryId
+            categoryIds = categoryIds
         ).mapNotNull { doc ->
             doc.toObject(LabourDto::class.java)?.copy(id = doc.id)
         }

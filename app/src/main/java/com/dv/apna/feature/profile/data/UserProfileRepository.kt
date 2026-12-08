@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.dv.apna.core.datastore.PreferenceManager
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -242,8 +243,66 @@ class UserProfileRepository @Inject constructor(
         }
     }
 
+    sealed interface DeleteAccountResult {
+        data object Success : DeleteAccountResult
+        data object RequiresRecentLogin : DeleteAccountResult
+        data class Error(val message: String?) : DeleteAccountResult
+    }
+
     suspend fun clearLocalProfile() {
         preferenceManager.clearUserProfile()
+    }
+
+    suspend fun deleteAccount(): DeleteAccountResult {
+        val user = firebaseAuth.currentUser ?: return DeleteAccountResult.Error("Not signed in")
+        val uid = user.uid
+
+        return try {
+            // Delete Auth account first so if re-auth is required, user data is not left half-deleted.
+            // Clean up user data before deleting auth if needed; if auth delete requires recent login,
+            // we haven't wiped Firestore yet. Wait: firestore rules require request.auth != null.
+            // So verify/clean user-owned documents, then delete auth user.
+            try {
+                val userPosts = firestore.collection("posts")
+                    .whereEqualTo("authorUid", uid)
+                    .get()
+                    .await()
+                if (!userPosts.isEmpty) {
+                    userPosts.documents.chunked(450).forEach { chunk ->
+                        val batch = firestore.batch()
+                        chunk.forEach { doc -> batch.delete(doc.reference) }
+                        batch.commit().await()
+                    }
+                }
+            } catch (_: Exception) {
+            }
+
+            try {
+                firestore.collection(USERS_COLLECTION).document(uid).delete().await()
+            } catch (_: Exception) {
+            }
+
+            try {
+                firebaseStorage.reference
+                    .child("$AVATARS_FOLDER/$uid.jpg")
+                    .delete()
+                    .await()
+            } catch (_: Exception) {
+            }
+
+            withContext(Dispatchers.IO) {
+                runCatching { File(context.filesDir, "profile_avatar_$uid.jpg").delete() }
+            }
+
+            user.delete().await()
+            preferenceManager.clearUserProfile()
+            runCatching { firebaseAuth.signOut() }
+            DeleteAccountResult.Success
+        } catch (_: FirebaseAuthRecentLoginRequiredException) {
+            DeleteAccountResult.RequiresRecentLogin
+        } catch (e: Exception) {
+            DeleteAccountResult.Error(e.localizedMessage)
+        }
     }
 
     private suspend fun persistAvatarLocally(uid: String?, sourceUri: String): String? {

@@ -137,7 +137,7 @@ class AddBusinessViewModel @Inject constructor(
                 _state.update { it.copy(address = event.address, errorMessage = null) }
             }
             is AddBusinessEvent.DescriptionChanged -> {
-                _state.update { it.copy(description = event.description.take(300)) }
+                _state.update { it.copy(description = event.description.take(500)) }
             }
             is AddBusinessEvent.ImageSelected -> {
                 _state.update { it.copy(selectedImageUri = event.uri, errorMessage = null) }

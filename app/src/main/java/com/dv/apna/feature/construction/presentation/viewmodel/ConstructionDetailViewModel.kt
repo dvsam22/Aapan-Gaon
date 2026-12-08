@@ -55,6 +55,7 @@ class ConstructionDetailViewModel @Inject constructor(
     }
 
     private fun loadItems(categoryId: String) {
+        _state.update { it.copy(isLoading = true, error = null, categoryId = categoryId) }
         viewModelScope.launch {
             val blockId = com.dv.apna.core.datastore.PreferenceManager.resolveBlockId(
                 preferenceManager.villageId.firstOrNull()

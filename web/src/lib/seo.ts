@@ -24,7 +24,7 @@ export const SITE_CONFIG = {
     "gram panchayat notice",
     "village directory app",
   ],
-  supportEmail: "developersm22@gmail.com",
+  supportEmail: "apnagaon56@gmail.com",
 };
 
 export const SCHEMA_ORGANIZATION = {

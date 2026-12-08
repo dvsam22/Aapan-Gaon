@@ -7,7 +7,8 @@ import com.dv.apna.feature.health.domain.model.PharmacyModel
 
 data class HealthState(
     val isLoading: Boolean = true,
-    val isCategoryLoading: Boolean = false,
+    val isCategoryLoading: Boolean = true,
+    val activeCategoryId: String = "",
     val doctors: List<DoctorModel> = emptyList(),
     val categoryDoctors: List<DoctorModel> = emptyList(),
     val hospitals: List<HospitalModel> = emptyList(),

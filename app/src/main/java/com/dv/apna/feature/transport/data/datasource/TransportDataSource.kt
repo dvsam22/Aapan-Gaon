@@ -16,6 +16,16 @@ class TransportDataSource @Inject constructor(
                 subCollection = "transport",
                 categoryIds = listOf("vehicle_repair", "two_wheeler_repair", "four_wheeler_repair")
             )
+            "loader", "pickup" -> fetchBlockDocumentsByCategories(
+                locationId = villageId,
+                subCollection = "transport",
+                categoryIds = listOf("loader", "pickup")
+            )
+            "car" -> fetchBlockDocumentsByCategories(
+                locationId = villageId,
+                subCollection = "transport",
+                categoryIds = listOf("car", "taxi")
+            )
             else -> fetchBlockDocuments(
                 locationId = villageId,
                 subCollection = "transport",

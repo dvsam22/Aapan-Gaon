@@ -73,7 +73,7 @@ fun NavGraphBuilder.mandiNavGraph(
         LocalBuyersScreen(
             state = state.copy(
                 localBuyers = state.categoryBuyers,
-                isLocalBuyersLoading = state.isCategoryLoading
+                isLocalBuyersLoading = state.isCategoryLoading || state.activeCategoryId != route.categoryId
             ),
             onEvent = viewModel::onEvent,
             effect = viewModel.effect,

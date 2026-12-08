@@ -102,6 +102,30 @@ fun DeletePostConfirmationDialog(
 }
 
 @Composable
+fun DeleteAccountConfirmationDialog(
+    onDismiss: () -> Unit,
+    onConfirmDelete: () -> Unit
+) {
+    AppThemedConfirmationDialog(
+        title = stringResource(id = R.string.delete_account_confirm_title),
+        subtitle = stringResource(id = R.string.delete_account_confirm_message),
+        primaryButtonText = stringResource(id = R.string.cancel),
+        secondaryButtonText = stringResource(id = R.string.delete_account),
+        secondaryAccentColor = DestructiveRed,
+        onDismiss = onDismiss,
+        onPrimaryClick = onDismiss,
+        onSecondaryClick = onConfirmDelete
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.DeleteOutline,
+            contentDescription = null,
+            tint = DestructiveRed,
+            modifier = Modifier.size(28.sdp())
+        )
+    }
+}
+
+@Composable
 fun ReportSubmittedSuccessDialog(
     onDone: () -> Unit
 ) {

@@ -213,7 +213,12 @@ class PostsViewModel @Inject constructor(
                 val current = _state.value.draftImageUris
                 val merged = (current + event.uris).distinct()
                 val limited = merged.take(MAX_IMAGES_PER_POST)
-                _state.update { it.copy(draftImageUris = limited) }
+                _state.update {
+                    it.copy(
+                        selectedCreateType = if (limited.isNotEmpty()) CreatePostType.IMAGE else it.selectedCreateType,
+                        draftImageUris = limited
+                    )
+                }
                 if (merged.size > MAX_IMAGES_PER_POST) {
                     viewModelScope.launch {
                         _effect.emit(PostsEffect.ShowMessage(R.string.max_images_limit_msg))
@@ -223,7 +228,11 @@ class PostsViewModel @Inject constructor(
 
             is PostsEvent.RemoveDraftImage -> {
                 _state.update { current ->
-                    current.copy(draftImageUris = current.draftImageUris.filterNot { it == event.uri })
+                    val remaining = current.draftImageUris.filterNot { it == event.uri }
+                    current.copy(
+                        selectedCreateType = if (remaining.isEmpty()) CreatePostType.TEXT else CreatePostType.IMAGE,
+                        draftImageUris = remaining
+                    )
                 }
             }
 

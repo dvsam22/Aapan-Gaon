@@ -66,10 +66,21 @@ class HealthViewModel @Inject constructor(
     }
 
     fun loadCategory(categoryId: String) {
+        _state.update {
+            it.copy(
+                isCategoryLoading = true,
+                activeCategoryId = categoryId,
+                categoryDoctors = emptyList(),
+                error = null
+            )
+        }
         viewModelScope.launch {
             val blockId = PreferenceManager.resolveBlockId(preferenceManager.villageId.firstOrNull())
             healthRepository.getHealthByCategory(blockId, categoryId).collect { result ->
                 when (result) {
+                    is Resource.Loading -> {
+                        _state.update { it.copy(isCategoryLoading = true, error = null) }
+                    }
                     is Resource.Success -> {
                         _state.update {
                             it.copy(

@@ -369,7 +369,7 @@ def sync_mandi_to_firestore(db, items, dry_run=False):
         saved_count = len(items)
         deleted_count = sum(
             1 for doc in mandi_col.stream()
-            if (doc.to_dict() or {}).get("categoryId") != "buyers" and doc.id not in new_ids
+            if (doc.to_dict() or {}).get("categoryId") == "prices" and doc.id not in new_ids
         )
         return saved_count, deleted_count
 
@@ -391,14 +391,14 @@ def sync_mandi_to_firestore(db, items, dry_run=False):
     if ops_in_batch > 0:
         batch.commit()
 
-    # Delete ALL old mandi rate docs (preserve 'buyers' directory entries)
-    print(f"[INFO] Removing all previous Mandi rates from '/blocks/{BLOCK_ID}/mandi' (preserving 'buyers')...")
+    # Delete ONLY old mandi rate docs (categoryId == 'prices'); preserve all directory entries
+    print(f"[INFO] Removing old Mandi rate docs from '/blocks/{BLOCK_ID}/mandi' (preserving all directory entries)...")
     deleted_count = 0
     try:
         del_batch = db.batch()
         del_ops = 0
         for doc in mandi_col.stream():
-            if (doc.to_dict() or {}).get("categoryId") == "buyers" or doc.id in new_ids:
+            if (doc.to_dict() or {}).get("categoryId") != "prices" or doc.id in new_ids:
                 continue
             del_batch.delete(doc.reference)
             del_ops += 1

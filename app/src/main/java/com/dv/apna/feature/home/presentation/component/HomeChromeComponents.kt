@@ -129,6 +129,7 @@ fun HomeNotificationBellButton(
 @Composable
 fun rememberVoiceSearchLauncher(
     prompt: String,
+    languageTag: String? = null,
     onTextRecognized: (String) -> Unit
 ): () -> Unit {
     val context = LocalContext.current
@@ -147,9 +148,11 @@ fun rememberVoiceSearchLauncher(
     }
 
     return {
-        val isHindi = context.resources.configuration.locales[0]
-            .language.equals("hi", ignoreCase = true)
-        val speechLang = if (isHindi) "hi-IN" else "en-IN"
+        val speechLang = languageTag ?: run {
+            val isHindi = context.resources.configuration.locales[0]
+                .language.equals("hi", ignoreCase = true)
+            if (isHindi) "hi-IN" else "en-IN"
+        }
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(
@@ -157,6 +160,7 @@ fun rememberVoiceSearchLauncher(
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                 )
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLang)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, speechLang)
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                 putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
             }

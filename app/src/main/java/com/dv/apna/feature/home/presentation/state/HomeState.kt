@@ -17,5 +17,6 @@ data class HomeState(
     val selectedVillageLat: Double = 0.0,
     val selectedVillageLng: Double = 0.0,
     val userProfile: StoredUserProfile = StoredUserProfile(),
+    val isDeletingAccount: Boolean = false,
     val error: UiText? = null
 )

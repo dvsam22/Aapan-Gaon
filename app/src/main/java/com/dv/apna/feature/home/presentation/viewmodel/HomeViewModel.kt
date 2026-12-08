@@ -175,6 +175,26 @@ class HomeViewModel @Inject constructor(
                     userProfileRepository.clearLocalProfile()
                 }
             }
+            is HomeEvent.DeleteAccount -> {
+                if (_state.value.isDeletingAccount) return
+                viewModelScope.launch {
+                    _state.update { it.copy(isDeletingAccount = true) }
+                    when (userProfileRepository.deleteAccount()) {
+                        UserProfileRepository.DeleteAccountResult.Success -> {
+                            _state.update { it.copy(isDeletingAccount = false) }
+                            event.onSuccess()
+                        }
+                        UserProfileRepository.DeleteAccountResult.RequiresRecentLogin -> {
+                            _state.update { it.copy(isDeletingAccount = false) }
+                            event.onRequiresReauth()
+                        }
+                        is UserProfileRepository.DeleteAccountResult.Error -> {
+                            _state.update { it.copy(isDeletingAccount = false) }
+                            event.onError()
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -250,12 +250,15 @@ private fun BusinessFormContent(
                         .padding(14.sdp())
                 ) {
                     val voicePrompt = stringResource(id = R.string.description_placeholder)
-                    val launchVoiceDetails = rememberVoiceSearchLauncher(prompt = voicePrompt) { spoken ->
+                    val launchVoiceDetails = rememberVoiceSearchLauncher(
+                        prompt = voicePrompt,
+                        languageTag = "hi-IN"
+                    ) { spoken ->
                         val updated = if (state.description.isBlank()) {
                             spoken
                         } else {
                             "${state.description.trimEnd()} $spoken"
-                        }.take(300)
+                        }.take(500)
                         onEvent(AddBusinessEvent.DescriptionChanged(updated))
                     }
 
@@ -318,15 +321,15 @@ private fun BusinessFormContent(
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 5. Details/Note (Multi line, max 300 chars + voice input)
+                    // 5. Details/Note (Multi line, max 500 chars + voice input)
                     FormField(
                         label = "Details/Note",
                         placeholder = stringResource(id = R.string.description_placeholder),
                         value = state.description,
-                        onValueChange = { onEvent(AddBusinessEvent.DescriptionChanged(it.take(300))) },
+                        onValueChange = { onEvent(AddBusinessEvent.DescriptionChanged(it.take(500))) },
                         singleLine = false,
                         minLines = 3,
-                        maxChars = 300,
+                        maxChars = 500,
                         onVoiceClick = launchVoiceDetails
                     )
 

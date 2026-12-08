@@ -1,5 +1,6 @@
 package com.dv.apna.feature.mandi.data.mapper
 
+import com.dv.apna.core.utils.firstLocalizedNonBlank
 import com.dv.apna.core.utils.toLocalizedSafeString
 import com.dv.apna.feature.mandi.data.model.MandiDto
 import com.dv.apna.feature.mandi.domain.model.LocalBuyerModel
@@ -22,10 +23,10 @@ fun MandiDto.toMarketPriceModel(languageCode: String): MarketPriceModel {
 fun MandiDto.toLocalBuyerModel(languageCode: String): LocalBuyerModel {
     return LocalBuyerModel(
         id = id,
-        name = buyerName.toLocalizedSafeString(languageCode),
-        address = address.toLocalizedSafeString(languageCode),
+        name = firstLocalizedNonBlank(languageCode, buyerName, name),
+        address = firstLocalizedNonBlank(languageCode, address, villageName),
         contact = contact,
-        category = cropName.toLocalizedSafeString(languageCode),
+        category = firstLocalizedNonBlank(languageCode, details, cropName),
         image = imageUrl.orEmpty()
     )
 }

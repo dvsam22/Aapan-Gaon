@@ -59,10 +59,21 @@ class MandiViewModel @Inject constructor(
     }
 
     fun loadCategory(categoryId: String) {
+        _state.update {
+            it.copy(
+                isCategoryLoading = true,
+                activeCategoryId = categoryId,
+                categoryBuyers = emptyList(),
+                error = null
+            )
+        }
         viewModelScope.launch {
             val blockId = PreferenceManager.resolveBlockId(preferenceManager.villageId.firstOrNull())
             mandiRepository.getMandiByCategory(blockId, categoryId).collect { result ->
                 when (result) {
+                    is Resource.Loading -> {
+                        _state.update { it.copy(isCategoryLoading = true, error = null) }
+                    }
                     is Resource.Success -> {
                         _state.update {
                             it.copy(

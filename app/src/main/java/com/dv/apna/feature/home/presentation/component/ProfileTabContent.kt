@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -91,6 +93,8 @@ fun ProfileTabContent(
     onNavigateToPrivacyPolicy: () -> Unit,
     onNavigateToTerms: () -> Unit,
     onLogout: () -> Unit,
+    isDeletingAccount: Boolean = false,
+    onDeleteAccount: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -116,6 +120,7 @@ fun ProfileTabContent(
     val avatarUri = storedProfile.avatarUri ?: authUser?.photoUrl?.toString()
 
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -140,6 +145,16 @@ fun ProfileTabContent(
                 } catch (_: Exception) {
                 }
                 onLogout()
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountConfirmationDialog(
+            onDismiss = { showDeleteAccountDialog = false },
+            onConfirmDelete = {
+                showDeleteAccountDialog = false
+                onDeleteAccount()
             }
         )
     }
@@ -296,7 +311,41 @@ fun ProfileTabContent(
                 onClick = { showLogoutDialog = true }
             )
 
-            Spacer(modifier = Modifier.height(74.sdp()))
+            Spacer(modifier = Modifier.height(110.sdp()))
+        }
+
+        // Centered Delete Account action at the bottom above the floating navigation bar
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 84.sdp())
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    if (!isDeletingAccount) {
+                        showDeleteAccountDialog = true
+                    }
+                }
+                .padding(horizontal = 16.sdp(), vertical = 8.sdp()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.sdp())
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.DeleteOutline,
+                contentDescription = null,
+                tint = ProfileLogoutRed,
+                modifier = Modifier.size(16.sdp())
+            )
+            Text(
+                text = stringResource(id = R.string.delete_account),
+                style = TextStyle(
+                    fontFamily = fontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.ssp(),
+                    color = ProfileLogoutRed
+                )
+            )
         }
     }
 }
@@ -373,11 +422,12 @@ fun ProfileAvatarWithCamera(
 
 @Composable
 private fun ProfileMenuRow(
-    @DrawableRes iconRes: Int,
+    @DrawableRes iconRes: Int?,
     title: String,
     fontFamily: FontFamily,
     isDestructive: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    iconVector: ImageVector? = null
 ) {
     val textColor = if (isDestructive) ProfileLogoutRed else Color.Black
 
@@ -397,11 +447,20 @@ private fun ProfileMenuRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.sdp())
         ) {
-            Image(
-                painter = painterResource(id = iconRes),
-                contentDescription = null,
-                modifier = Modifier.size(18.sdp())
-            )
+            if (iconVector != null) {
+                Icon(
+                    imageVector = iconVector,
+                    contentDescription = null,
+                    tint = textColor,
+                    modifier = Modifier.size(18.sdp())
+                )
+            } else if (iconRes != null) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.sdp())
+                )
+            }
             Text(
                 text = title,
                 style = TextStyle(

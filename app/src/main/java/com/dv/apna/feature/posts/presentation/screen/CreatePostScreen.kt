@@ -4,8 +4,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,6 +37,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -50,8 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -81,6 +89,8 @@ import com.dv.apna.feature.posts.presentation.viewmodel.PostsViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
+
+private val LightGreenBg = Color(0xFFEFFAF6)
 
 @Composable
 fun CreatePostScreen(
@@ -139,15 +149,6 @@ fun CreatePostScreen(
             .fillMaxSize()
             .background(Color.White)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.iv_bottomview),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter),
-            contentScale = ContentScale.FillWidth
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -159,7 +160,7 @@ fun CreatePostScreen(
         ) {
             Spacer(modifier = Modifier.height(10.sdp()))
 
-            // Top Header: Mint pill back button + Centered "Create Post" title
+            // Top Header: Mint pill back button + Centered "Create Post पोस्ट लिखें" title
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -197,175 +198,155 @@ fun CreatePostScreen(
                     ),
                     style = TextStyle(
                         fontFamily = fontFamily,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 16.ssp(),
                         color = Color.Black
                     ),
                     maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(horizontal = 46.sdp())
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 46.sdp())
                 )
             }
 
-            Spacer(modifier = Modifier.height(22.sdp()))
+            Spacer(modifier = Modifier.height(8.sdp()))
 
-            // Post Type Selector Cards: Text | Image
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.sdp())
-            ) {
-                PostTypeCard(
-                    label = stringResource(id = R.string.post_type_text),
-                    iconRes = R.drawable.ic_post_type_text,
-                    selected = state.selectedCreateType == CreatePostType.TEXT,
-                    fontFamily = fontFamily,
-                    onClick = { onEvent(PostsEvent.CreateTypeSelected(CreatePostType.TEXT)) },
-                    modifier = Modifier.weight(1f)
-                )
-                PostTypeCard(
-                    label = stringResource(id = R.string.post_type_image),
-                    iconRes = R.drawable.ic_post_type_image,
-                    selected = state.selectedCreateType == CreatePostType.IMAGE,
-                    fontFamily = fontFamily,
-                    onClick = { onEvent(PostsEvent.CreateTypeSelected(CreatePostType.IMAGE)) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // Hero Illustration + Headline Section ("अपनी बात शेयर करें")
+            CreatePostHeroSection(
+                modifier = Modifier.fillMaxWidth()
+            )
 
-            Spacer(modifier = Modifier.height(16.sdp()))
-
-            // Caption Input Card (grows when image previews are attached)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
+            // Double-layer Caption Input Card matching AapanGavEmptyData (white outer Card + LightGreenBg inner Box)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = -(6.sdp())),
                 shape = RoundedCornerShape(12.sdp()),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE3E3E3))
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.sdp())
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 180.sdp())
-                        .padding(14.sdp()),
-                    verticalArrangement = Arrangement.SpaceBetween
+                        .padding(4.sdp())
+                        .background(LightGreenBg, RoundedCornerShape(8.sdp()))
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            if (state.draftContent.isEmpty()) {
-                                Text(
-                                    text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.whats_on_your_mind)),
-                                    style = TextStyle(
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 180.sdp())
+                            .padding(14.sdp()),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                if (state.draftContent.isEmpty()) {
+                                    Text(
+                                        text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.whats_on_your_mind)),
+                                        style = TextStyle(
+                                            fontFamily = fontFamily,
+                                            fontWeight = FontWeight.Normal,
+                                            fontSize = 13.ssp(),
+                                            color = Color.Black.copy(alpha = 0.45f)
+                                        ),
+                                        modifier = Modifier.padding(end = 36.sdp())
+                                    )
+                                }
+                                BasicTextField(
+                                    value = state.draftContent,
+                                    onValueChange = { onEvent(PostsEvent.DraftChanged(it)) },
+                                    textStyle = TextStyle(
                                         fontFamily = fontFamily,
                                         fontWeight = FontWeight.Normal,
                                         fontSize = 13.ssp(),
-                                        color = Color.Black.copy(alpha = 0.50f)
+                                        lineHeight = 19.ssp(),
+                                        color = Color.Black
                                     ),
-                                    modifier = Modifier.padding(end = 34.sdp())
+                                    cursorBrush = SolidColor(AuthGlowGreen),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(end = 36.sdp())
+                                        .heightIn(min = 88.sdp())
+                                )
+
+                                Surface(
+                                    onClick = launchVoiceInput,
+                                    shape = CircleShape,
+                                    color = Color.White,
+                                    shadowElevation = 1.dp,
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(30.sdp())
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_mic_voice),
+                                            contentDescription = "Voice Input",
+                                            tint = Color(0xFF146C2E),
+                                            modifier = Modifier.size(16.sdp())
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (state.draftImageUris.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(14.sdp()))
+                                DraftImagesRow(
+                                    imageUris = state.draftImageUris,
+                                    onRemoveImage = { uri ->
+                                        onEvent(PostsEvent.RemoveDraftImage(uri))
+                                    }
                                 )
                             }
-                            BasicTextField(
-                                value = state.draftContent,
-                                onValueChange = { onEvent(PostsEvent.DraftChanged(it)) },
-                                textStyle = TextStyle(
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.sdp()),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val canAddMore = state.draftImageUris.size < PostsViewModel.MAX_IMAGES_PER_POST
+                            val limitMsg = stringResource(id = R.string.max_images_limit_msg)
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_post_add_image),
+                                contentDescription = stringResource(id = R.string.add_image_desc),
+                                tint = if (canAddMore) Color(0xFF4B5563) else Color.Black.copy(alpha = 0.25f),
+                                modifier = Modifier
+                                    .size(22.sdp())
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        if (canAddMore) {
+                                            multiImagePicker.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        } else {
+                                            Toast.makeText(context, limitMsg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                            )
+
+                            Text(
+                                text = "${state.draftContent.length}/${PostsViewModel.MAX_POST_CHARACTERS}",
+                                style = TextStyle(
                                     fontFamily = fontFamily,
                                     fontWeight = FontWeight.Normal,
-                                    fontSize = 13.ssp(),
-                                    lineHeight = 19.ssp(),
-                                    color = Color.Black
-                                ),
-                                cursorBrush = SolidColor(AuthGlowGreen),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(end = 34.sdp())
-                                    .heightIn(min = 84.sdp())
-                            )
-
-                            Surface(
-                                onClick = launchVoiceInput,
-                                shape = CircleShape,
-                                color = AuthOtpFilledBg,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(28.sdp())
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        painter = painterResource(id = R.drawable.ic_mic_voice),
-                                        contentDescription = "Voice Input",
-                                        tint = AuthGlowGreen,
-                                        modifier = Modifier.size(16.sdp())
-                                    )
-                                }
-                            }
-                        }
-
-                        if (state.selectedCreateType == CreatePostType.IMAGE &&
-                            state.draftImageUris.isNotEmpty()
-                        ) {
-                            Spacer(modifier = Modifier.height(14.sdp()))
-                            DraftImagesRow(
-                                imageUris = state.draftImageUris,
-                                onRemoveImage = { uri ->
-                                    onEvent(PostsEvent.RemoveDraftImage(uri))
-                                }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.sdp()),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        when (state.selectedCreateType) {
-                            CreatePostType.IMAGE -> {
-                                val canAddMore = state.draftImageUris.size < PostsViewModel.MAX_IMAGES_PER_POST
-                                val limitMsg = stringResource(id = R.string.max_images_limit_msg)
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_post_add_image),
-                                    contentDescription = stringResource(id = R.string.add_image_desc),
-                                    tint = if (canAddMore) Color.Black else Color.Black.copy(alpha = 0.30f),
-                                    modifier = Modifier
-                                        .size(22.sdp())
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) {
-                                            if (canAddMore) {
-                                                multiImagePicker.launch(
-                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                                )
-                                            } else {
-                                                Toast.makeText(context, limitMsg, Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
+                                    fontSize = 11.ssp(),
+                                    color = Color(0xFF4B5563)
                                 )
-                            }
-
-                            CreatePostType.TEXT -> {
-                                Spacer(modifier = Modifier.size(1.dp))
-                            }
-                        }
-
-                        Text(
-                            text = "${state.draftContent.length}/${PostsViewModel.MAX_POST_CHARACTERS}",
-                            style = TextStyle(
-                                fontFamily = fontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 10.ssp(),
-                                color = Color.Black
                             )
-                        )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.sdp()))
+            Spacer(modifier = Modifier.height(14.sdp()))
 
-            // Primary Publish Pill Button matching Figma Group 33 (shadow when active, 0.4 alpha when disabled)
+            // Primary Publish Pill Button ("Post भेजें")
             val buttonShape = RoundedCornerShape(27.sdp())
             Button(
                 onClick = { onEvent(PostsEvent.PublishPost) },
@@ -374,7 +355,7 @@ fun CreatePostScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AuthGlowGreen,
                     contentColor = Color.White,
-                    disabledContainerColor = AuthGlowGreen.copy(alpha = 0.40f),
+                    disabledContainerColor = AuthGlowGreen.copy(alpha = 0.45f),
                     disabledContentColor = Color.White
                 ),
                 elevation = ButtonDefaults.buttonElevation(
@@ -414,7 +395,7 @@ fun CreatePostScreen(
                             painter = painterResource(id = R.drawable.ic_post_send),
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(22.sdp())
+                            modifier = Modifier.size(20.sdp())
                         )
                         Text(
                             text = com.dv.apna.core.theme.bilingualText(
@@ -424,7 +405,7 @@ fun CreatePostScreen(
                             ),
                             style = TextStyle(
                                 fontFamily = fontFamily,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.ssp(),
                                 color = Color.White
                             )
@@ -439,45 +420,78 @@ fun CreatePostScreen(
 }
 
 @Composable
-private fun PostTypeCard(
-    label: String,
-    @DrawableRes iconRes: Int,
-    selected: Boolean,
-    fontFamily: FontFamily,
-    onClick: () -> Unit,
+private fun CreatePostHeroSection(
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.aspectRatio(1f),
-        shape = RoundedCornerShape(12.sdp()),
-        color = if (selected) AuthOtpFilledBg else Color.White,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) AuthGlowGreen else Color(0xFFE3E3E3)
-        )
+    Box(
+        modifier = modifier.height(220.sdp())
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                painter = painterResource(id = iconRes),
-                contentDescription = label,
-                tint = if (selected) AuthLinkGreen else Color(0xFFB3B3B3),
-                modifier = Modifier.size(30.sdp())
+        // Soft mint-green organic background shapes behind the illustration & bottom-right
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val mintBlob = Color(0xFFE7F6EA)
+            drawCircle(
+                color = mintBlob,
+                radius = size.height * 0.44f,
+                center = Offset(size.width * 0.36f, size.height * 0.62f)
             )
-            Spacer(modifier = Modifier.height(8.sdp()))
+            drawOval(
+                color = mintBlob.copy(alpha = 0.85f),
+                topLeft = Offset(size.width * 0.68f, size.height * 0.68f),
+                size = androidx.compose.ui.geometry.Size(size.width * 0.42f, size.height * 0.48f)
+            )
+        }
+
+        // Left: Woman with smartphone illustration
+        Image(
+            painter = painterResource(id = R.drawable.iv_create_post_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.BottomStart,
+            modifier = Modifier
+                .fillMaxWidth(0.78f)
+                .height(220.sdp())
+                .align(Alignment.BottomStart)
+        )
+
+        // Right: "अपनी बात शेयर करें" + curved green brush underline
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 8.sdp(), end = 2.sdp()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                text = label,
+                text = "अपनी बात\nशेयर करें",
                 style = TextStyle(
-                    fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.ssp(),
-                    color = Color.Black
+                    fontFamily = NotoSansHindi,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.ssp(),
+                    lineHeight = 27.ssp(),
+                    color = Color(0xFF146C2E),
+                    textAlign = TextAlign.Center
                 )
             )
+            Spacer(modifier = Modifier.height(6.sdp()))
+            Canvas(
+                modifier = Modifier
+                    .width(86.sdp())
+                    .height(10.sdp())
+            ) {
+                val path = Path().apply {
+                    moveTo(0f, size.height * 0.72f)
+                    quadraticTo(
+                        size.width * 0.48f,
+                        size.height * 0.05f,
+                        size.width,
+                        size.height * 0.38f
+                    )
+                }
+                drawPath(
+                    path = path,
+                    color = Color(0xFF1E8E3E),
+                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
         }
     }
 }

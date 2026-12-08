@@ -101,7 +101,7 @@ fun NavGraphBuilder.healthNavGraph(
         DoctorScreen(
             state = state.copy(
                 doctors = state.categoryDoctors,
-                isLoading = state.isCategoryLoading
+                isLoading = state.isCategoryLoading || state.activeCategoryId != route.categoryId
             ),
             onEvent = viewModel::onEvent,
             effect = viewModel.effect,

@@ -463,4 +463,12 @@
     <string name="report_success_title">Report Submitted</string>
     <string name="report_success_message">धन्यवाद! आपकी शिकायत मिल गई है। हमारी टीम जल्द ही इस पोस्ट की जांच करेगी।</string>
     <string name="done_btn">Done</string>
+
+    <!-- Account Deletion Strings -->
+    <string name="delete_account">Delete Account</string>
+    <string name="delete_account_confirm_title">Delete Account? खाता हटाएं?</string>
+    <string name="delete_account_confirm_message">आपका खाता, प्रोफ़ाइल जानकारी और आपकी सभी पोस्ट स्थायी रूप से हटा दी जाएंगी। यह क्रिया वापस नहीं ली जा सकती।</string>
+    <string name="delete_account_success_msg">खाता सफलतापूर्वक हटा दिया गया है</string>
+    <string name="delete_account_reauth_msg">सुरक्षा के लिए कृपया पहले दोबारा लॉगिन करें, फिर खाता हटाएं</string>
+    <string name="delete_account_failed_msg">खाता हटाने में समस्या आई, कृपया पुनः प्रयास करें</string>
 </resources>

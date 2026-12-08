@@ -19,7 +19,7 @@ object DefaultServiceCatalog {
                 ServiceSubCategoryModel("bricks", "Bricks ईंट-ब्लॉक", "bricks", order = 3, routeKey = "bricks", collectionName = "construction"),
                 ServiceSubCategoryModel("materials", "Cement बालू-सरिया", "sand", order = 4, routeKey = "materials", collectionName = "construction"),
                 ServiceSubCategoryModel("hardware", "Hardware हार्डवेयर-पेंट", "hardware", order = 5, routeKey = "hardware", collectionName = "construction"),
-                ServiceSubCategoryModel("construction_tiles_sanitary", "Tiles टाइल्स", "ic_decor", order = 6, collectionName = "construction"),
+                ServiceSubCategoryModel("construction_tiles_sanitary", "Tiles मिस्त्री", "ic_decor", order = 6, collectionName = "construction"),
                 ServiceSubCategoryModel("construction_water_tanker", "Water Tanker टैंकर", "transport", order = 7, collectionName = "construction"),
                 ServiceSubCategoryModel("linter_machine", "Linter लिन्टर मशीन", "ic_linter_machine", order = 8, collectionName = "construction"),
                 ServiceSubCategoryModel("shuttering", "Shuttering शटरिंग", "ic_shuttering", order = 9, collectionName = "construction"),
@@ -227,11 +227,10 @@ object DefaultServiceCatalog {
                 ServiceSubCategoryModel("sports_shop", "Sports खेल सामान", "market", order = 4, collectionName = "other_daily_needs"),
                 ServiceSubCategoryModel("scrapper", "Kabadi कबाड़ी", "labour", order = 5, collectionName = "other_daily_needs"),
                 ServiceSubCategoryModel("atta_chakki", "Atta Chakki चक्की", "mandi", order = 6, collectionName = "other_daily_needs"),
-                ServiceSubCategoryModel("grain_merchant", "गल्ला अनाज Vyapari", "local_buyer", order = 7, collectionName = "other_daily_needs"),
-                ServiceSubCategoryModel("guest_house", "Guest House", "ic_marriage_hall", order = 8, collectionName = "other_daily_needs"),
-                ServiceSubCategoryModel("banner_hoardings", "Banner पोस्टर", "receipt", order = 9, collectionName = "other_daily_needs"),
-                ServiceSubCategoryModel("news_agency", "News अख़बार", "local_news", order = 10, collectionName = "other_daily_needs"),
-                ServiceSubCategoryModel("mattress_quilt", "गद्दा-रजाई Rajai", "ic_shopping_checklist", order = 11, collectionName = "other_daily_needs")
+                ServiceSubCategoryModel("guest_house", "Guest House", "ic_marriage_hall", order = 7, collectionName = "other_daily_needs"),
+                ServiceSubCategoryModel("banner_hoardings", "Banner पोस्टर", "receipt", order = 8, collectionName = "other_daily_needs"),
+                ServiceSubCategoryModel("news_agency", "News अख़बार", "local_news", order = 9, collectionName = "other_daily_needs"),
+                ServiceSubCategoryModel("mattress_quilt", "गद्दा-रजाई Rajai", "ic_shopping_checklist", order = 10, collectionName = "other_daily_needs")
             )
         )
     )

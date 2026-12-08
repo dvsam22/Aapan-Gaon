@@ -321,6 +321,7 @@ fun HomeScreen(
                     }
 
                     HomeBottomTab.PROFILE -> {
+                        val context = LocalContext.current
                         ProfileTabContent(
                             selectedVillage = state.selectedVillage,
                             storedProfile = state.userProfile,
@@ -333,6 +334,35 @@ fun HomeScreen(
                             onLogout = {
                                 onEvent(HomeEvent.ClearProfileOnLogout)
                                 onLogout()
+                            },
+                            isDeletingAccount = state.isDeletingAccount,
+                            onDeleteAccount = {
+                                onEvent(
+                                    HomeEvent.DeleteAccount(
+                                        onSuccess = {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.delete_account_success_msg),
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                            onLogout()
+                                        },
+                                        onRequiresReauth = {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.delete_account_reauth_msg),
+                                                android.widget.Toast.LENGTH_LONG
+                                            ).show()
+                                        },
+                                        onError = {
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                context.getString(R.string.delete_account_failed_msg),
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    )
+                                )
                             },
                             modifier = Modifier.fillMaxSize()
                         )
