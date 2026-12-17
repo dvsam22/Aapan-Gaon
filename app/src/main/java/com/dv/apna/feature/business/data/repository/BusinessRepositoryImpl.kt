@@ -8,7 +8,7 @@ import com.dv.apna.feature.business.data.datasource.BusinessDataSource
 import com.dv.apna.feature.business.data.model.BusinessRegistrationDto
 import com.dv.apna.feature.business.domain.model.BusinessRegistrationModel
 import com.dv.apna.feature.business.domain.repository.BusinessRepository
-import com.dv.apna.feature.posts.data.MediaCompressor
+import com.dv.apna.core.utils.MediaCompressor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow

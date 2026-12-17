@@ -1,6 +1,11 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    match /service_provider_photos/{fileName} {
+      allow read: if true;
+      allow create: if request.resource != null
+                    && request.resource.size < 5 * 1024 * 1024;
+    }
     match /posts/{allPaths=**} {
       allow read: if true;
       allow write: if request.auth != null;

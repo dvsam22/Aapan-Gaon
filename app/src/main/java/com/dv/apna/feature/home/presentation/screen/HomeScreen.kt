@@ -20,12 +20,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +57,8 @@ import com.dv.apna.R
 import com.dv.apna.core.catalog.ServiceIconMapper
 import com.dv.apna.core.catalog.data.DefaultServiceCatalog
 import com.dv.apna.core.catalog.domain.model.ServiceCategoryModel
+import com.dv.apna.core.catalog.domain.model.ServiceSubCategoryModel
+import com.dv.apna.core.components.AapanGavEmptyData
 import com.dv.apna.core.components.AapanGavErrorScreen
 import com.dv.apna.core.components.BannerSkeleton
 import com.dv.apna.core.components.ServicesGridSkeleton
@@ -64,16 +69,15 @@ import com.dv.apna.core.utils.shareApp
 import com.dv.apna.core.utils.ssp
 import com.dv.apna.feature.home.domain.model.BannerModel
 import com.dv.apna.feature.home.presentation.component.ExitConfirmationDialog
-import com.dv.apna.feature.home.presentation.component.HomeBottomTab
-import com.dv.apna.feature.home.presentation.component.HomeFloatingBottomBar
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import com.dv.apna.core.theme.AuthGlowGreen
+import com.dv.apna.core.theme.NotoSansHindi
+import com.dv.apna.feature.home.presentation.component.HomeMenuButton
 import com.dv.apna.feature.home.presentation.component.HomeNotificationBellButton
 import com.dv.apna.feature.home.presentation.component.HomeSearchField
 import com.dv.apna.feature.home.presentation.component.NotificationPermissionDialog
-import com.dv.apna.feature.home.presentation.component.ProfileTabContent
 import com.dv.apna.feature.home.presentation.component.findActivity
 import com.dv.apna.feature.home.presentation.component.isNotificationPermissionGranted
 import com.dv.apna.feature.home.presentation.component.rememberVoiceSearchLauncher
@@ -99,29 +103,28 @@ fun HomeScreen(
     onNavigateToFashion: () -> Unit = {},
     onNavigateToOtherDailyNeeds: () -> Unit = {},
     onNavigateToDynamicCategory: (ServiceCategoryModel) -> Unit = {},
+    onNavigateToSubCategory: (ServiceCategoryModel, ServiceSubCategoryModel) -> Unit = { _, _ -> },
     onNavigateToChangeVillage: () -> Unit,
     onNavigateToAddBusiness: () -> Unit,
     onNavigateToAboutUs: () -> Unit,
     onNavigateToPrivacyPolicy: () -> Unit,
     onNavigateToTerms: () -> Unit,
-    onNavigateToEditProfile: () -> Unit = {},
-    onLogout: () -> Unit = {},
-    postsTabContent: @Composable (Modifier) -> Unit = {},
     onBannerClick: (BannerModel) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     var isPermissionGranted by remember { mutableStateOf(isNotificationPermissionGranted(context)) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectedBottomTab by rememberSaveable { mutableStateOf(HomeBottomTab.HOME) }
     var showPermissionDialog by rememberSaveable { mutableStateOf(false) }
     var hasDismissedDialog by rememberSaveable { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
 
-    // Intercept back button cleanly across tabs and exit dialog
+    // Intercept back button cleanly for drawer, permission & exit dialogs
     BackHandler(enabled = true) {
-        if (selectedBottomTab != HomeBottomTab.HOME) {
-            selectedBottomTab = HomeBottomTab.HOME
+        if (drawerState.isOpen) {
+            scope.launch { drawerState.close() }
         } else if (showPermissionDialog) {
             showPermissionDialog = false
             hasDismissedDialog = true
@@ -193,200 +196,346 @@ fun HomeScreen(
         onTextRecognized = { searchQuery = it }
     )
 
-    Box(
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            HomeNavigationDrawerSheet(
+                villageName = state.selectedVillage,
+                onChangeVillageClick = {
+                    scope.launch { drawerState.close() }
+                    onNavigateToChangeVillage()
+                },
+                onAboutUsClick = {
+                    scope.launch { drawerState.close() }
+                    onNavigateToAboutUs()
+                },
+                onPrivacyPolicyClick = {
+                    scope.launch { drawerState.close() }
+                    onNavigateToPrivacyPolicy()
+                },
+                onTermsClick = {
+                    scope.launch { drawerState.close() }
+                    onNavigateToTerms()
+                },
+                onShareAppClick = {
+                    scope.launch { drawerState.close() }
+                    context.shareApp()
+                },
+                onRateAppClick = {
+                    scope.launch { drawerState.close() }
+                    context.rateApp()
+                }
+            )
+        }
+    ) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.White)
-                .statusBarsPadding()
-                .navigationBarsPadding()
         ) {
-            AnimatedContent(
-                targetState = selectedBottomTab,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val duration = 260
-                    val enter = slideInHorizontally(
-                        animationSpec = tween(duration, easing = FastOutSlowInEasing)
-                    ) { fullWidth ->
-                        if (forward) fullWidth / 4 else -fullWidth / 4
-                    } + fadeIn(animationSpec = tween(duration))
-                    val exit = slideOutHorizontally(
-                        animationSpec = tween(duration, easing = FastOutSlowInEasing)
-                    ) { fullWidth ->
-                        if (forward) -fullWidth / 4 else fullWidth / 4
-                    } + fadeOut(animationSpec = tween(duration - 40))
-                    enter togetherWith exit
-                },
-                label = "BottomNavTabSmoothSlide",
-                modifier = Modifier.fillMaxSize()
-            ) { currentTab ->
-                when (currentTab) {
-                    HomeBottomTab.HOME -> {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            HomeTopBar(
-                                villageName = state.selectedVillage,
-                                onNotificationsClick = onNavigateToNotifications,
-                                onLocationClick = onNavigateToChangeVillage
-                            )
+            Image(
+                painter = painterResource(id = R.drawable.iv_bottomview),
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter),
+                contentScale = ContentScale.FillWidth
+            )
 
-                            HomeSearchField(
-                                query = searchQuery,
-                                onQueryChange = { searchQuery = it },
-                                onVoiceClick = launchVoiceSearch,
-                                modifier = Modifier.padding(horizontal = 16.sdp(), vertical = 6.sdp())
-                            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+            ) {
+                HomeTopBar(
+                    villageName = state.selectedVillage,
+                    onDrawerClick = { scope.launch { drawerState.open() } },
+                    onNotificationsClick = onNavigateToNotifications,
+                    onLocationClick = onNavigateToChangeVillage
+                )
 
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
+                HomeSearchField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onVoiceClick = launchVoiceSearch,
+                    modifier = Modifier.padding(horizontal = 16.sdp(), vertical = 6.sdp())
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    if (state.error != null) {
+                        AapanGavErrorScreen(
+                            message = state.error.asString(),
+                            onRetry = { onEvent(HomeEvent.Refresh) }
+                        )
+                    } else {
+                        HomeContent(
+                            isLoading = state.isLoading,
+                            isCategoriesLoading = state.isCategoriesLoading,
+                            banners = state.banners,
+                            serviceCategories = state.serviceCategories,
+                            searchQuery = searchQuery,
+                            onClearSearch = { searchQuery = "" },
+                            onConstructionClick = onNavigateToConstruction,
+                            onTransportClick = onNavigateToTransport,
+                            onMandiClick = onNavigateToMandi,
+                            onNewsClick = onNavigateToNews,
+                            onHealthClick = onNavigateToHealth,
+                            onFamilyFunctionClick = onNavigateToFamilyFunction,
+                            onEducationClick = onNavigateToEducation,
+                            onLegalPanchayatClick = onNavigateToLegalPanchayat,
+                            onDailyFoodClick = onNavigateToDailyFood,
+                            onElectronicClick = onNavigateToElectronic,
+                            onFashionClick = onNavigateToFashion,
+                            onOtherDailyNeedsClick = onNavigateToOtherDailyNeeds,
+                            onDynamicCategoryClick = onNavigateToDynamicCategory,
+                            onSubCategoryClick = onNavigateToSubCategory,
+                            onBannerClick = onBannerClick
+                        )
+                    }
+
+                    FloatingActionButton(
+                        onClick = onNavigateToAddBusiness,
+                        shape = CircleShape,
+                        containerColor = AuthGlowGreen,
+                        contentColor = Color.White,
+                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.sdp(), bottom = 20.sdp())
+                            .size(48.sdp())
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(id = R.string.add_service),
+                            modifier = Modifier.size(24.sdp())
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeNavigationDrawerSheet(
+    villageName: String?,
+    onChangeVillageClick: () -> Unit,
+    onAboutUsClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
+    onTermsClick: () -> Unit,
+    onShareAppClick: () -> Unit,
+    onRateAppClick: () -> Unit
+) {
+    ModalDrawerSheet(
+        drawerContainerColor = Color.White,
+        drawerShape = RoundedCornerShape(topEnd = 24.sdp(), bottomEnd = 24.sdp()),
+        modifier = Modifier.width(250.sdp())
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 16.sdp()),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Modern gradient header card
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.sdp(), vertical = 12.sdp())
+                        .clip(RoundedCornerShape(18.sdp()))
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFF0F6D3F), AuthGlowGreen)
+                            )
+                        )
+                        .padding(16.sdp())
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.sdp())
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier.size(50.sdp())
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.iv_bottomview),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 16.sdp()),
-                                    contentScale = ContentScale.FillWidth
-                                )
-
-                                if (state.error != null) {
-                                    AapanGavErrorScreen(
-                                        message = state.error.asString(),
-                                        onRetry = { onEvent(HomeEvent.Refresh) }
-                                    )
-                                } else {
-                                    HomeContent(
-                                        isLoading = state.isLoading,
-                                        isCategoriesLoading = state.isCategoriesLoading,
-                                        banners = state.banners,
-                                        serviceCategories = state.serviceCategories,
-                                        searchQuery = searchQuery,
-                                        onConstructionClick = onNavigateToConstruction,
-                                        onTransportClick = onNavigateToTransport,
-                                        onMandiClick = onNavigateToMandi,
-                                        onNewsClick = onNavigateToNews,
-                                        onHealthClick = onNavigateToHealth,
-                                        onFamilyFunctionClick = onNavigateToFamilyFunction,
-                                        onEducationClick = onNavigateToEducation,
-                                        onLegalPanchayatClick = onNavigateToLegalPanchayat,
-                                        onDailyFoodClick = onNavigateToDailyFood,
-                                        onElectronicClick = onNavigateToElectronic,
-                                        onFashionClick = onNavigateToFashion,
-                                        onOtherDailyNeedsClick = onNavigateToOtherDailyNeeds,
-                                        onDynamicCategoryClick = onNavigateToDynamicCategory,
-                                        onBannerClick = onBannerClick
+                                Box(contentAlignment = Alignment.Center) {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.trasparent_logo),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier.size(44.sdp())
                                     )
                                 }
+                            }
 
-                                FloatingActionButton(
-                                    onClick = onNavigateToAddBusiness,
-                                    shape = CircleShape,
-                                    containerColor = AuthGlowGreen,
-                                    contentColor = Color.White,
-                                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(end = 16.sdp(), bottom = 68.sdp())
-                                        .size(48.sdp())
+                            Column {
+                                Text(
+                                    text = stringResource(id = R.string.app_name),
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.ssp()
+                                    ),
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Local Services & Mandi",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.ssp()),
+                                    color = Color.White.copy(alpha = 0.88f)
+                                )
+                            }
+                        }
+
+                        if (!villageName.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(10.sdp()))
+                            Surface(
+                                shape = RoundedCornerShape(20.sdp()),
+                                color = Color.White.copy(alpha = 0.22f),
+                                onClick = onChangeVillageClick
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.sdp()),
+                                    modifier = Modifier.padding(horizontal = 10.sdp(), vertical = 5.sdp())
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.Add,
-                                        contentDescription = stringResource(id = R.string.add_service),
-                                        modifier = Modifier.size(24.sdp())
+                                        imageVector = Icons.Default.LocationOn,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.sdp())
+                                    )
+                                    Text(
+                                        text = villageName,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.ssp()
+                                        ),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
                     }
-
-                    HomeBottomTab.POSTS -> {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            Image(
-                                painter = painterResource(id = R.drawable.iv_bottomview),
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = 16.sdp()),
-                                contentScale = ContentScale.FillWidth
-                            )
-                            postsTabContent(
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 56.sdp())
-                            )
-                        }
-                    }
-
-                    HomeBottomTab.PROFILE -> {
-                        val context = LocalContext.current
-                        ProfileTabContent(
-                            selectedVillage = state.selectedVillage,
-                            storedProfile = state.userProfile,
-                            onAvatarSelected = { onEvent(HomeEvent.UpdateProfileAvatar(it)) },
-                            onNavigateToEditProfile = onNavigateToEditProfile,
-                            onNavigateToChangeVillage = onNavigateToChangeVillage,
-                            onNavigateToAboutUs = onNavigateToAboutUs,
-                            onNavigateToPrivacyPolicy = onNavigateToPrivacyPolicy,
-                            onNavigateToTerms = onNavigateToTerms,
-                            onLogout = {
-                                onEvent(HomeEvent.ClearProfileOnLogout)
-                                onLogout()
-                            },
-                            isDeletingAccount = state.isDeletingAccount,
-                            onDeleteAccount = {
-                                onEvent(
-                                    HomeEvent.DeleteAccount(
-                                        onSuccess = {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delete_account_success_msg),
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                            onLogout()
-                                        },
-                                        onRequiresReauth = {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delete_account_reauth_msg),
-                                                android.widget.Toast.LENGTH_LONG
-                                            ).show()
-                                        },
-                                        onError = {
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                context.getString(R.string.delete_account_failed_msg),
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    )
-                                )
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
                 }
+
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_village,
+                    title = stringResource(id = R.string.change_village),
+                    onClick = onChangeVillageClick
+                )
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_about,
+                    title = stringResource(id = R.string.about_us),
+                    onClick = onAboutUsClick
+                )
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_privacy,
+                    title = stringResource(id = R.string.privacy_policy),
+                    onClick = onPrivacyPolicyClick
+                )
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_terms,
+                    title = stringResource(id = R.string.terms_and_conditions),
+                    onClick = onTermsClick
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 18.sdp(), vertical = 4.sdp()),
+                    color = Color.Black.copy(alpha = 0.08f)
+                )
+
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_share,
+                    title = stringResource(id = R.string.share_app),
+                    onClick = onShareAppClick
+                )
+                HomeDrawerItem(
+                    iconRes = R.drawable.ic_profile_rate,
+                    title = stringResource(id = R.string.rate_us),
+                    onClick = onRateAppClick
+                )
             }
 
-            HomeFloatingBottomBar(
-                selectedTab = selectedBottomTab,
-                onTabSelected = { tab ->
-                    when (tab) {
-                        HomeBottomTab.HOME -> selectedBottomTab = HomeBottomTab.HOME
-                        HomeBottomTab.POSTS -> selectedBottomTab = HomeBottomTab.POSTS
-                        HomeBottomTab.PROFILE -> selectedBottomTab = HomeBottomTab.PROFILE
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter)
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.ssp()),
+                color = Color.Black.copy(alpha = 0.40f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+@Composable
+private fun HomeDrawerItem(
+    @DrawableRes iconRes: Int,
+    title: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.sdp(), vertical = 1.sdp())
+            .clip(RoundedCornerShape(12.sdp()))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.sdp(), vertical = 5.sdp()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.sdp()),
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.sdp())
+                    .clip(RoundedCornerShape(10.sdp()))
+                    .background(Color(0xFFEFFAF6)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(17.sdp())
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.ssp()
+                ),
+                color = Color(0xFF1F2937),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Icon(
+            painter = painterResource(id = R.drawable.arrow_circle_right),
+            contentDescription = null,
+            tint = Color.Black.copy(alpha = 0.25f),
+            modifier = Modifier.size(16.sdp())
+        )
     }
 }
 
 @Composable
 fun HomeTopBar(
     villageName: String?,
+    onDrawerClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onLocationClick: (() -> Unit)? = null
 ) {
@@ -397,38 +546,43 @@ fun HomeTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (villageName != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.sdp()),
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .clip(RoundedCornerShape(8.sdp()))
-                    .clickable(
-                        enabled = onLocationClick != null
-                    ) {
-                        onLocationClick?.invoke()
-                    }
-                    .padding(vertical = 4.sdp(), horizontal = 2.sdp())
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.location_pin),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.sdp())
-                )
-                Text(
-                    text = villageName,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 12.ssp()
-                    ),
-                    color = Color.Black.copy(alpha = 0.70f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.sdp()),
+            modifier = Modifier.weight(1f)
+        ) {
+            HomeMenuButton(onClick = onDrawerClick)
+
+            if (villageName != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.sdp()),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.sdp()))
+                        .clickable(
+                            enabled = onLocationClick != null
+                        ) {
+                            onLocationClick?.invoke()
+                        }
+                        .padding(vertical = 4.sdp(), horizontal = 2.sdp())
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.location_pin),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.sdp())
+                    )
+                    Text(
+                        text = villageName,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.ssp()
+                        ),
+                        color = Color.Black.copy(alpha = 0.70f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-        } else {
-            Spacer(modifier = Modifier.width(1.dp))
         }
 
         HomeNotificationBellButton(onClick = onNotificationsClick)
@@ -436,10 +590,56 @@ fun HomeTopBar(
 }
 
 private data class SearchableService(
+    val id: String,
     val title: String,
+    val subtitle: String? = null,
     @param:DrawableRes val icon: Int,
+    val imageUrl: String = "",
+    val searchKeywords: String = "",
     val onClick: () -> Unit
 )
+
+private val HINGLISH_SEARCH_ALIASES: List<Pair<String, String>> = listOf(
+    "tailor" to "darzi darji silai kapda",
+    "doctor" to "dawai ilaj chikitsa hospital",
+    "pharmacy" to "dawai medicine medical chemist",
+    "medical" to "dawai medicine pharmacy chemist",
+    "ambulance" to "emergency 108 hospital",
+    "police" to "thana 112 100",
+    "electrician" to "bijli light wire",
+    "plumber" to "nal paani pipe",
+    "carpenter" to "badhai lakdi furniture",
+    "painter" to "rang putai",
+    "rajmistri" to "mistri makan contractor",
+    "labour" to "majdoor mazdoor kaam",
+    "bricks" to "eent inta bhatta",
+    "materials" to "cement balu sariya gitti",
+    "hardware" to "lohe loha paint",
+    "mandi" to "bhav anaj sabzi rate kisan",
+    "buyer" to "galla vyapari anaj kharid",
+    "car" to "gaadi gadi bhada bolero",
+    "three_wheeler" to "auto e-rickshaw tempo bhada",
+    "two_wheeler" to "bike scooty bhada",
+    "loader" to "pickup mal dhulai",
+    "coaching" to "padhai tuition school college",
+    "lawyer" to "vakil kanoon mukhiya pradhan",
+    "tent" to "shadi shaadi vivah barat",
+    "catering" to "halwai khana shadi shaadi",
+    "marriage" to "shadi shaadi hall barat",
+    "salon" to "nai baal cutting beauty",
+    "repair" to "marammat mechanic service",
+    "grocery" to "rashan kirana saman",
+    "mobile" to "phone recharge",
+    "electronics" to "tv fridge ac fan cooler"
+)
+
+private fun buildSearchKeywords(vararg parts: String): String {
+    val combined = parts.filter { it.isNotBlank() }.joinToString(" ").lowercase()
+    val extras = HINGLISH_SEARCH_ALIASES
+        .filter { (key, _) -> combined.contains(key) }
+        .joinToString(" ") { (_, aliases) -> aliases }
+    return if (extras.isBlank()) combined else "$combined $extras"
+}
 
 @Composable
 fun HomeContent(
@@ -448,6 +648,7 @@ fun HomeContent(
     banners: List<BannerModel>,
     serviceCategories: List<ServiceCategoryModel> = DefaultServiceCatalog.categories,
     searchQuery: String = "",
+    onClearSearch: () -> Unit = {},
     onConstructionClick: () -> Unit,
     onTransportClick: () -> Unit,
     onMandiClick: () -> Unit,
@@ -461,6 +662,7 @@ fun HomeContent(
     onFashionClick: () -> Unit = {},
     onOtherDailyNeedsClick: () -> Unit = {},
     onDynamicCategoryClick: (ServiceCategoryModel) -> Unit = {},
+    onSubCategoryClick: (ServiceCategoryModel, ServiceSubCategoryModel) -> Unit = { _, _ -> },
     onBannerClick: (BannerModel) -> Unit = {}
 ) {
     val trimmedQuery = searchQuery.trim()
@@ -487,20 +689,46 @@ fun HomeContent(
             serviceCategories.forEach { category ->
                 add(
                     SearchableService(
+                        id = "cat_${category.id}",
                         title = category.title,
+                        subtitle = null,
                         icon = ServiceIconMapper.resolve(category.iconKey),
+                        imageUrl = category.iconUrl.orEmpty(),
+                        searchKeywords = buildSearchKeywords(category.title, category.id, category.routeKey),
                         onClick = { resolveCategoryClick(category) }
                     )
                 )
                 category.subCategories.forEach { sub ->
                     add(
                         SearchableService(
-                            title = "${sub.title} (${category.title})",
+                            id = "sub_${category.id}_${sub.id}",
+                            title = sub.title,
+                            subtitle = category.title,
                             icon = ServiceIconMapper.resolve(sub.iconKey),
-                            onClick = { resolveCategoryClick(category) }
+                            imageUrl = sub.iconUrl?.takeIf { it.isNotBlank() } ?: category.iconUrl.orEmpty(),
+                            searchKeywords = buildSearchKeywords(
+                                sub.title,
+                                sub.subtitle,
+                                sub.id,
+                                sub.routeKey.orEmpty(),
+                                category.title
+                            ),
+                            onClick = { onSubCategoryClick(category, sub) }
                         )
                     )
                 }
+            }
+        }
+    }
+
+    val filteredServices = remember(trimmedQuery, allServices) {
+        if (trimmedQuery.isEmpty()) {
+            emptyList()
+        } else {
+            val q = trimmedQuery.lowercase()
+            allServices.filter {
+                it.title.contains(q, ignoreCase = true) ||
+                    it.searchKeywords.contains(q)
             }
         }
     }
@@ -545,12 +773,9 @@ fun HomeContent(
                 }
             }
         } else {
-            val filtered = allServices.filter {
-                it.title.contains(trimmedQuery, ignoreCase = true)
-            }
-            item {
+            item(key = "search_header") {
                 Text(
-                    text = stringResource(id = R.string.services),
+                    text = "${stringResource(id = R.string.services)} (${filteredServices.size})",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Medium,
                         fontSize = 17.ssp()
@@ -559,54 +784,121 @@ fun HomeContent(
                     modifier = Modifier.padding(start = 16.sdp(), top = 6.sdp(), bottom = 8.sdp())
                 )
             }
-            if (filtered.isEmpty()) {
-                item {
+            if (filteredServices.isEmpty()) {
+                item(key = "search_empty") {
+                    AapanGavEmptyData(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.sdp()),
+                        message = "No Results",
+                        subtitle = "इस खोज से जुड़ी कोई सेवा नहीं मिली। दूसरा शब्द लिखकर देखें या नीचे बटन दबाकर सर्च साफ़ करें।",
+                        buttonText = "Clear Search",
+                        iconEmoji = "🤝",
+                        onActionClick = onClearSearch
+                    )
+                }
+            } else {
+                items(
+                    items = filteredServices,
+                    key = { it.id }
+                ) { service ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.sdp(), horizontal = 16.sdp()),
-                        contentAlignment = Alignment.Center
+                            .padding(horizontal = 16.sdp(), vertical = 4.sdp())
                     ) {
-                        Text(
-                            text = com.dv.apna.core.theme.bilingualText(stringResource(id = R.string.no_services_found)),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 13.ssp(),
-                                color = Color.Black.copy(alpha = 0.50f)
-                            )
+                        CompactSearchResultRow(
+                            service = service,
+                            onClick = service.onClick
                         )
                     }
                 }
-            } else {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.sdp()),
-                        verticalArrangement = Arrangement.spacedBy(8.sdp())
-                    ) {
-                        filtered.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.sdp())
-                            ) {
-                                pair.forEach { service ->
-                                    ServiceCard(
-                                        title = service.title,
-                                        icon = service.icon,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(145.sdp()),
-                                        onClick = service.onClick
-                                    )
-                                }
-                                if (pair.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactSearchResultRow(
+    service: SearchableService,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.sdp()),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFFE5ECE7)),
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.sdp(), vertical = 10.sdp()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.sdp()),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.sdp())
+                        .clip(RoundedCornerShape(11.sdp()))
+                        .background(Color(0xFFEFFAF6)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (service.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = service.imageUrl,
+                            contentDescription = service.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = service.icon),
+                            contentDescription = service.title,
+                            modifier = Modifier.size(22.sdp())
+                        )
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = com.dv.apna.core.theme.bilingualText(service.title),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.ssp()
+                        ),
+                        color = Color.Black,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!service.subtitle.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(2.sdp()))
+                        Text(
+                            text = com.dv.apna.core.theme.bilingualText(service.subtitle),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.ssp()
+                            ),
+                            color = AuthGlowGreen,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
+
+            Icon(
+                painter = painterResource(id = R.drawable.arrow_circle_right),
+                contentDescription = null,
+                tint = AuthGlowGreen.copy(alpha = 0.65f),
+                modifier = Modifier.size(18.sdp())
+            )
         }
     }
 }
@@ -627,15 +919,17 @@ fun BannerCarousel(
         pageCount = { pageCountValue }
     )
 
-    // Auto-scroll banners smoothly every 4 seconds
+    // Auto-scroll banners smoothly every 7 seconds (skip if user is currently swiping)
     if (realSize > 1) {
         LaunchedEffect(pagerState) {
             while (true) {
-                kotlinx.coroutines.delay(4000)
-                try {
-                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                } catch (e: Exception) {
-                    break
+                kotlinx.coroutines.delay(7000)
+                if (!pagerState.isScrollInProgress) {
+                    try {
+                        pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                    } catch (e: Exception) {
+                        break
+                    }
                 }
             }
         }
@@ -662,6 +956,7 @@ fun BannerCarousel(
                 iconUrl = banner.imageUrl.takeIf { it.isNotBlank() },
                 fallbackImageRes = banner.drawableRes,
                 isFullWidth = true,
+                badgeOnTopRight = banner.title.isBlank() || banner.id == "banner_property_dealer",
                 modifier = Modifier.fillMaxSize(),
                 onClick = { onBannerClick(banner) }
             )
@@ -788,6 +1083,7 @@ fun ServiceCard(
     iconUrl: String? = null,
     @DrawableRes fallbackImageRes: Int? = null,
     isFullWidth: Boolean = false,
+    badgeOnTopRight: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
@@ -814,10 +1110,10 @@ fun ServiceCard(
                 )
             }
 
-            // Compact green circle icon badge at top-left without covering the photo
+            // Compact green circle icon badge at top-right when requested (e.g. Property Dealer banner), else top-left
             Surface(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
+                    .align(if (badgeOnTopRight) Alignment.TopEnd else Alignment.TopStart)
                     .padding(8.sdp())
                     .size(if (isFullWidth) 32.sdp() else 28.sdp()),
                 shape = CircleShape,
@@ -835,48 +1131,50 @@ fun ServiceCard(
                 }
             }
 
-            // Bottom title with hand-painted green brush-stroke background
+            // Bottom title with hand-painted green brush-stroke background (hidden when title is blank)
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(horizontal = 6.sdp(), vertical = 6.sdp()),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = if (title.isNotBlank()) Arrangement.SpaceBetween else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = if (isFullWidth) {
-                        Modifier.weight(1f, fill = false)
-                    } else {
-                        Modifier.fillMaxWidth()
-                    },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.bg_brush_stroke_green),
-                        contentDescription = null,
-                        modifier = Modifier.matchParentSize(),
-                        contentScale = ContentScale.FillBounds
-                    )
-                    val formattedTitle = remember(title) {
-                        com.dv.apna.core.theme.bilingualText(title)
-                    }
-                    Text(
-                        text = formattedTitle,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = if (isFullWidth) 13.ssp() else 11.ssp(),
-                            lineHeight = if (isFullWidth) 16.ssp() else 14.ssp()
-                        ),
-                        color = Color.White,
-                        textAlign = if (isFullWidth) TextAlign.Start else TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(
-                            horizontal = if (isFullWidth) 16.sdp() else 10.sdp(),
-                            vertical = if (isFullWidth) 6.sdp() else 5.sdp()
+                if (title.isNotBlank()) {
+                    Box(
+                        modifier = if (isFullWidth) {
+                            Modifier.weight(1f, fill = false)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.bg_brush_stroke_green),
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.FillBounds
                         )
-                    )
+                        val formattedTitle = remember(title) {
+                            com.dv.apna.core.theme.bilingualText(title)
+                        }
+                        Text(
+                            text = formattedTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = if (isFullWidth) 13.ssp() else 11.ssp(),
+                                lineHeight = if (isFullWidth) 16.ssp() else 14.ssp()
+                            ),
+                            color = Color.White,
+                            textAlign = if (isFullWidth) TextAlign.Start else TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(
+                                horizontal = if (isFullWidth) 16.sdp() else 10.sdp(),
+                                vertical = if (isFullWidth) 6.sdp() else 5.sdp()
+                            )
+                        )
+                    }
                 }
 
                 if (isFullWidth) {

@@ -91,6 +91,8 @@
     <fields>;
     <methods>;
 }
+-keep class com.dv.apna.core.**.domain.model.** { *; }
+-keep class com.dv.apna.core.**.data.model.** { *; }
 
 # ------------------------------------------------------------------------------
 # 4. Hilt & Dagger
@@ -140,9 +142,6 @@
 -dontwarn androidx.compose.**
 -dontwarn coil.**
 
--keep class com.airbnb.lottie.** { *; }
--dontwarn com.airbnb.lottie.**
-
 -keep class com.intuit.sdp.** { *; }
 -keep class com.intuit.ssp.** { *; }
 
@@ -153,20 +152,6 @@
 -keep class androidx.room.** { *; }
 -dontwarn androidx.room.**
 
--keep class androidx.work.** { *; }
--keep class androidx.work.impl.** { *; }
--keep class * extends androidx.work.Worker { *; }
--keep class * extends androidx.work.ListenableWorker { *; }
--dontwarn androidx.work.**
-
 -keep class androidx.startup.** { *; }
 -keep class * implements androidx.startup.Initializer { *; }
 -dontwarn androidx.startup.**
-
-# ------------------------------------------------------------------------------
-# 10. Google Generative AI (Gemini SDK)
-# ------------------------------------------------------------------------------
--keep class com.google.ai.client.generativeai.** { *; }
--dontwarn com.google.ai.client.generativeai.**
--keepclassmembers class com.dv.apna.feature.crop_doctor.domain.model.** { *; }
--keepclassmembers class com.dv.apna.feature.kya_banega.domain.model.** { *; }

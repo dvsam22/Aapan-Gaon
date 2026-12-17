@@ -29,6 +29,7 @@ import com.dv.apna.core.components.AapanGavErrorScreen
 import com.dv.apna.core.components.AapanGavEmptyData
 import com.dv.apna.core.components.NotificationSkeleton
 import com.dv.apna.core.theme.AapanGavTheme
+import com.dv.apna.core.theme.bilingualText
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
 import com.dv.apna.feature.notification.domain.model.NotificationModel
@@ -239,7 +240,7 @@ fun NotificationCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = notification.title,
+                        text = bilingualText(notification.title),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.ssp()
@@ -261,7 +262,7 @@ fun NotificationCard(
                 }
 
                 Text(
-                    text = notification.summary,
+                    text = bilingualText(notification.summary),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 11.ssp()
                     ),

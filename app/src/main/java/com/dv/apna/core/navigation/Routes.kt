@@ -13,25 +13,10 @@ sealed interface Route {
     data object ChangeVillage : Route
 
     @Serializable
-    data object Login : Route
-
-    @Serializable
     data object MainGraph : Route
 
     @Serializable
     data object Home : Route
-
-    @Serializable
-    data object Posts : Route
-
-    @Serializable
-    data object CreatePost : Route
-
-    @Serializable
-    data object ReportPost : Route
-
-    @Serializable
-    data object EditProfile : Route
 
     @Serializable
     data object Health : Route

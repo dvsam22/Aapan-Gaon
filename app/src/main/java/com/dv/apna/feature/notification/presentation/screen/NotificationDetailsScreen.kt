@@ -31,6 +31,7 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import com.dv.apna.R
 import com.dv.apna.core.components.NotificationDetailsSkeleton
 import com.dv.apna.core.theme.AapanGavTheme
+import com.dv.apna.core.theme.bilingualText
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
 import com.dv.apna.feature.notification.domain.model.NotificationModel
@@ -92,7 +93,7 @@ fun NotificationDetailsScreen(
                             .verticalScroll(rememberScrollState())
                     ) {
                         Text(
-                            text = notification.title,
+                            text = bilingualText(notification.title),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold, fontSize = 18.ssp()
                             ),
@@ -123,7 +124,7 @@ fun NotificationDetailsScreen(
                         Spacer(modifier = Modifier.height(20.sdp()))
 
                         Text(
-                            text = notification.description,
+                            text = bilingualText(notification.description),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.ssp(), lineHeight = 22.ssp()
                             ),

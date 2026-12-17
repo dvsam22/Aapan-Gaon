@@ -9,7 +9,6 @@ import com.dv.apna.core.navigation.Route
 import com.dv.apna.feature.splash.presentation.effect.SplashEffect
 import com.dv.apna.feature.splash.presentation.state.SplashState
 import com.dv.apna.feature.splash.presentation.event.SplashEvent
-import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +22,6 @@ import javax.inject.Inject
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val preferenceManager: PreferenceManager,
-    private val firebaseAuth: FirebaseAuth,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -41,10 +39,6 @@ class SplashViewModel @Inject constructor(
         viewModelScope.launch {
             // Wait for animations to complete (1200ms) + 1 second additional delay
             delay(2200)
-            if (firebaseAuth.currentUser == null) {
-                _effect.emit(SplashEffect.NavigateToLogin)
-                return@launch
-            }
 
             val splashRoute = try { 
                 savedStateHandle.toRoute<Route.Splash>() 

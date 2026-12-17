@@ -398,7 +398,7 @@ def sync_mandi_to_firestore(db, items, dry_run=False):
         del_batch = db.batch()
         del_ops = 0
         for doc in mandi_col.stream():
-            if (doc.to_dict() or {}).get("categoryId") != "prices" or doc.id in new_ids:
+            if (doc.to_dict() or {}).get("categoryId") not in ("prices", "market") or doc.id in new_ids:
                 continue
             del_batch.delete(doc.reference)
             del_ops += 1

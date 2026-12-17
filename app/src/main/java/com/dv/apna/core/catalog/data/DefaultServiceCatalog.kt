@@ -48,7 +48,8 @@ object DefaultServiceCatalog {
                 ServiceSubCategoryModel("kisan_bazaar", "खाद-बीज Kisan", "mandi", order = 3, collectionName = "mandi", subtitle = "Seeds & Fertilizers"),
                 ServiceSubCategoryModel("agri_machines", "खेती मशीन Agri", "transport", order = 4, collectionName = "mandi", subtitle = "Farm Equipment"),
                 ServiceSubCategoryModel("local_buyers", "गल्ला व्यापारी Buyer", "local_buyer", order = 5, routeKey = "local_buyers", collectionName = "mandi", subtitle = "Direct Crop Buyers"),
-                ServiceSubCategoryModel("agri_advisor", "खेती सलाह Advisor", "doctor", order = 6, collectionName = "mandi", subtitle = "Crop & Soil Guidance")
+                ServiceSubCategoryModel("agri_advisor", "खेती सलाह Advisor", "doctor", order = 6, collectionName = "mandi", subtitle = "Crop & Soil Guidance"),
+                ServiceSubCategoryModel("fruit_veg_shop", "फल-सब्ज़ी Fruit", "crops", order = 7, collectionName = "mandi", subtitle = "Fresh Farm Sabzi & Fruits")
             )
         ),
         ServiceCategoryModel(
@@ -63,12 +64,13 @@ object DefaultServiceCatalog {
                 ServiceSubCategoryModel("three_wheeler", "Auto ई-रिक्शा", "pickup", order = 2, collectionName = "transport", subtitle = "Rentals & Transport"),
                 ServiceSubCategoryModel("car", "Car बोलेरो-कार", "iv_car", order = 3, collectionName = "transport", subtitle = "Rentals & Transport"),
                 ServiceSubCategoryModel("loader", "Pickup माल ढुलाई", "ic_loader", order = 4, collectionName = "transport", subtitle = "Rentals & Transport"),
-                ServiceSubCategoryModel("daily_service", "सवारी गाड़ी Daily", "pickup", order = 5, collectionName = "transport", subtitle = "Rentals & Transport"),
-                ServiceSubCategoryModel("jcb", "JCB जेसीबी", "ic_jcb", order = 6, collectionName = "transport", subtitle = "Rentals & Transport"),
-                ServiceSubCategoryModel("dumper_truck", "Dumper डंपर-ट्रक", "ic_loader", order = 7, collectionName = "transport", subtitle = "Rentals & Transport"),
-                ServiceSubCategoryModel("new_vehicle", "New Vehicle शोरूम", "iv_car", order = 8, collectionName = "transport", subtitle = "Rentals & Transport"),
-                ServiceSubCategoryModel("vehicle_repair", "Repair रिपेयरिंग", "construction", order = 9, collectionName = "transport", subtitle = "Bike & Car Mechanic"),
-                ServiceSubCategoryModel("drivers", "Driver ड्राइवर", "person", order = 10, collectionName = "transport", subtitle = "Rentals & Transport")
+                ServiceSubCategoryModel("tractor", "Tractor ट्रैक्टर", "ic_loader", order = 5, collectionName = "transport", subtitle = "Trolley, Thresher & Farm Rental"),
+                ServiceSubCategoryModel("daily_service", "सवारी गाड़ी Daily", "pickup", order = 6, collectionName = "transport", subtitle = "Rentals & Transport"),
+                ServiceSubCategoryModel("jcb", "JCB जेसीबी", "ic_jcb", order = 7, collectionName = "transport", subtitle = "Rentals & Transport"),
+                ServiceSubCategoryModel("dumper_truck", "Dumper डंपर-ट्रक", "ic_loader", order = 8, collectionName = "transport", subtitle = "Rentals & Transport"),
+                ServiceSubCategoryModel("new_vehicle", "New Vehicle शोरूम", "iv_car", order = 9, collectionName = "transport", subtitle = "Rentals & Transport"),
+                ServiceSubCategoryModel("vehicle_repair", "Repair रिपेयरिंग", "construction", order = 10, collectionName = "transport", subtitle = "Bike & Car Mechanic"),
+                ServiceSubCategoryModel("drivers", "Driver ड्राइवर", "person", order = 11, collectionName = "transport", subtitle = "Rentals & Transport")
             )
         ),
         ServiceCategoryModel(
@@ -113,7 +115,7 @@ object DefaultServiceCatalog {
                 ServiceSubCategoryModel("pooja_samagri", "पूजा सामान Pooja", "ic_decor", order = 3, collectionName = "family_functions", subtitle = "Pooja Items & Samagri"),
                 ServiceSubCategoryModel("marriage_halls", "बारात घर Hall", "ic_marriage_hall", order = 4, collectionName = "family_functions", subtitle = "Banquet Halls & Lawns"),
                 ServiceSubCategoryModel("tent", "Tent टेंट हाउस", "ic_tent", order = 5, collectionName = "family_functions", subtitle = "Tent House & Lighting"),
-                ServiceSubCategoryModel("catering", "Halwai हलवाई", "ic_catering", order = 6, collectionName = "family_functions", subtitle = "Halwai & Event Catering"),
+                ServiceSubCategoryModel("catering", "Halwai / बावर्ची", "ic_catering", order = 6, collectionName = "family_functions", subtitle = "Wedding Catering & Cook"),
                 ServiceSubCategoryModel("dj", "DJ बाजा", "ic_music", order = 7, collectionName = "family_functions", subtitle = "DJ, Sound & Band"),
                 ServiceSubCategoryModel("photo", "Photo वीडियो", "ic_camera", order = 8, collectionName = "family_functions", subtitle = "Wedding Photography & Video"),
                 ServiceSubCategoryModel("jewellery", "Jewellery सोना-चाँदी", "ic_family_function", order = 9, collectionName = "family_functions", subtitle = "Bridal & Festive Jewellery"),
@@ -152,17 +154,18 @@ object DefaultServiceCatalog {
         ),
         ServiceCategoryModel(
             id = "legal_panchayat",
-            title = "वकील-मुखिया Legal",
+            title = "प्रॉपर्टी-वकील Legal",
             iconKey = "legal_panchayat",
             order = 9,
             layoutType = "staggered",
             routeKey = "legal_panchayat",
             subCategories = listOf(
-                ServiceSubCategoryModel("ca_audit_itr_gst", "CA टैक्स-GST", "ic_document_munshi", order = 1, collectionName = "legal_panchayat", subtitle = "Tax, ITR & GST Filing"),
-                ServiceSubCategoryModel("insurance_advisor", "Insurance बीमा", "ic_shield_alert", order = 2, collectionName = "legal_panchayat", subtitle = "Life, Health & Vehicle Insurance"),
-                ServiceSubCategoryModel("court_lawyers", "Lawyer वकील", "ic_lawyer", order = 3, collectionName = "legal_panchayat", subtitle = "Advocates & Legal Counsel"),
-                ServiceSubCategoryModel("loan_advisor", "Loan लोन", "wallet", order = 4, collectionName = "legal_panchayat", subtitle = "Bank & Kisan Loans"),
-                ServiceSubCategoryModel("senior_citizens", "ग्राम मुखिया Leaders", "ic_elders_respected", order = 5, collectionName = "legal_panchayat", subtitle = "Village Elders & Mediators")
+                ServiceSubCategoryModel("property_dealer", "Property प्रॉपर्टी डीलर", "ic_lawyer_leader", order = 1, collectionName = "legal_panchayat", subtitle = "Plots, Land & Real Estate"),
+                ServiceSubCategoryModel("senior_citizens", "चुनाव व जनप्रतिनिधि Leaders", "ic_elders_respected", order = 2, collectionName = "legal_panchayat", subtitle = "Pradhan, BDC, Zila Panchayat & MLA"),
+                ServiceSubCategoryModel("ca_audit_itr_gst", "CA टैक्स-GST", "ic_document_munshi", order = 3, collectionName = "legal_panchayat", subtitle = "Tax, ITR & GST Filing"),
+                ServiceSubCategoryModel("insurance_advisor", "Insurance बीमा", "ic_shield_alert", order = 4, collectionName = "legal_panchayat", subtitle = "Life, Health & Vehicle Insurance"),
+                ServiceSubCategoryModel("court_lawyers", "Lawyer वकील", "ic_lawyer", order = 5, collectionName = "legal_panchayat", subtitle = "Advocates & Legal Counsel"),
+                ServiceSubCategoryModel("loan_advisor", "Loan लोन", "wallet", order = 6, collectionName = "legal_panchayat", subtitle = "Bank & Kisan Loans")
             )
         ),
         ServiceCategoryModel(
@@ -174,14 +177,13 @@ object DefaultServiceCatalog {
             routeKey = "dynamic_hub",
             subCategories = listOf(
                 ServiceSubCategoryModel("cake_bakery", "Cake & Bakery", "ic_catering", order = 1, collectionName = "daily_food"),
-                ServiceSubCategoryModel("restaurants", "Hotel भोजनालय", "ic_cooking_pot", order = 2, collectionName = "daily_food"),
+                ServiceSubCategoryModel("restaurants", "Hotel / ढाबा / टिफिन", "ic_cooking_pot", order = 2, collectionName = "daily_food"),
                 ServiceSubCategoryModel("kirana_store", "Kirana किराना", "market", order = 3, collectionName = "daily_food"),
                 ServiceSubCategoryModel("milkman", "Milkman दूध", "person", order = 4, collectionName = "daily_food"),
                 ServiceSubCategoryModel("sweets_namkeen", "मिठाई-समोसा Sweets", "ic_catering", order = 5, collectionName = "daily_food"),
-                ServiceSubCategoryModel("fruit_veg_shop", "फल-सब्ज़ी Fruit", "crops", order = 6, collectionName = "daily_food"),
-                ServiceSubCategoryModel("pani_puri_tikki", "चाट-टिक्की Pani Puri", "ic_cooking_pot", order = 7, collectionName = "daily_food"),
-                ServiceSubCategoryModel("ice_cream_juice", "Juice आइसक्रीम", "ic_catering", order = 8, collectionName = "daily_food"),
-                ServiceSubCategoryModel("paan_gutkha", "Paan पान दुकान", "market", order = 9, collectionName = "daily_food")
+                ServiceSubCategoryModel("pani_puri_tikki", "चाट-टिक्की Pani Puri", "ic_cooking_pot", order = 6, collectionName = "daily_food"),
+                ServiceSubCategoryModel("ice_cream_juice", "Juice आइसक्रीम", "ic_catering", order = 7, collectionName = "daily_food"),
+                ServiceSubCategoryModel("paan_gutkha", "Paan पान दुकान", "market", order = 8, collectionName = "daily_food")
             )
         ),
         ServiceCategoryModel(

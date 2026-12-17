@@ -249,6 +249,24 @@ private fun BusinessFormContent(
                         .fillMaxWidth()
                         .padding(14.sdp())
                 ) {
+                    val nameVoicePrompt = stringResource(id = R.string.full_name_placeholder)
+                    val launchVoiceName = rememberVoiceSearchLauncher(
+                        prompt = nameVoicePrompt,
+                        languageTag = "hi-IN"
+                    ) { spoken ->
+                        val updated = if (state.businessName.isBlank()) spoken else "${state.businessName.trimEnd()} $spoken"
+                        onEvent(AddBusinessEvent.BusinessNameChanged(updated))
+                    }
+
+                    val addressVoicePrompt = stringResource(id = R.string.address_placeholder)
+                    val launchVoiceAddress = rememberVoiceSearchLauncher(
+                        prompt = addressVoicePrompt,
+                        languageTag = "hi-IN"
+                    ) { spoken ->
+                        val updated = if (state.address.isBlank()) spoken else "${state.address.trimEnd()} $spoken"
+                        onEvent(AddBusinessEvent.AddressChanged(updated))
+                    }
+
                     val voicePrompt = stringResource(id = R.string.description_placeholder)
                     val launchVoiceDetails = rememberVoiceSearchLauncher(
                         prompt = voicePrompt,
@@ -286,24 +304,26 @@ private fun BusinessFormContent(
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 2. Name (Single line)
+                    // 2. Name (Single line + voice input)
                     FormField(
                         label = stringResource(id = R.string.full_name_label),
                         placeholder = stringResource(id = R.string.full_name_placeholder),
                         value = state.businessName,
                         onValueChange = { onEvent(AddBusinessEvent.BusinessNameChanged(it)) },
-                        singleLine = true
+                        singleLine = true,
+                        onVoiceClick = launchVoiceName
                     )
 
                     Spacer(modifier = Modifier.height(12.sdp()))
 
-                    // 3. Village (Single line)
+                    // 3. Village (Single line + voice input)
                     FormField(
                         label = stringResource(id = R.string.address_label),
                         placeholder = stringResource(id = R.string.address_placeholder),
                         value = state.address,
                         onValueChange = { onEvent(AddBusinessEvent.AddressChanged(it)) },
-                        singleLine = true
+                        singleLine = true,
+                        onVoiceClick = launchVoiceAddress
                     )
 
                     Spacer(modifier = Modifier.height(12.sdp()))

@@ -91,14 +91,8 @@ import com.dv.apna.core.theme.Poppins
 import com.dv.apna.core.utils.sdp
 import com.dv.apna.core.utils.ssp
 
-enum class HomeBottomTab {
-    HOME,
-    POSTS,
-    PROFILE
-}
-
 /**
- * Circular #EFFAF6 notification bell button shared by Home and Posts top bars.
+ * Circular #EFFAF6 notification bell button shared by Home top bar.
  */
 @Composable
 fun HomeNotificationBellButton(
@@ -119,6 +113,54 @@ fun HomeNotificationBellButton(
                 modifier = Modifier.size(20.sdp()),
                 tint = AuthGlowGreen
             )
+        }
+    }
+}
+
+/**
+ * Modern #EFFAF6 navigation drawer button with staggered rounded bars for Home top bar.
+ */
+@Composable
+fun HomeMenuButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.size(38.sdp()),
+        shape = RoundedCornerShape(12.sdp()),
+        color = Color(0xFFEFFAF6),
+        border = BorderStroke(1.dp, AuthGlowGreen.copy(alpha = 0.28f)),
+        onClick = onClick
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Canvas(modifier = Modifier.size(16.sdp())) {
+                val stroke = 2.2.dp.toPx()
+                val topY = size.height * 0.20f
+                val midY = size.height * 0.50f
+                val botY = size.height * 0.80f
+
+                drawLine(
+                    color = AuthGlowGreen,
+                    start = Offset(0f, topY),
+                    end = Offset(size.width * 0.68f, topY),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = AuthGlowGreen,
+                    start = Offset(0f, midY),
+                    end = Offset(size.width, midY),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = AuthGlowGreen,
+                    start = Offset(size.width * 0.32f, botY),
+                    end = Offset(size.width, botY),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round
+                )
+            }
         }
     }
 }
@@ -406,194 +448,6 @@ fun HomeRightEdgeTab(
                     )
                 }
             }
-        }
-    }
-}
-
-/**
- * Floating pill navigation bar matching Figma Group 64 + Group 144 (Home | Posts | Profile).
- */
-@Composable
-fun HomeFloatingBottomBar(
-    selectedTab: HomeBottomTab,
-    onTabSelected: (HomeBottomTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val configuration = LocalConfiguration.current
-    val isHindi = configuration.locales[0].language == "hi"
-    val fontFamily = if (isHindi) NotoSansHindi else Poppins
-    val capsuleShape = RoundedCornerShape(60.sdp())
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    0.0f to Color.Transparent,
-                    0.55f to Color.White.copy(alpha = 0.85f),
-                    1.0f to Color.White
-                )
-            )
-            .padding(start = 16.sdp(), end = 16.sdp(), top = 4.sdp(), bottom = 4.sdp()),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            shape = capsuleShape,
-            color = Color.White,
-            border = BorderStroke(1.sdp(), AuthGlowGreen.copy(alpha = 0.30f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.sdp())
-                .shadow(
-                    elevation = 6.dp,
-                    shape = capsuleShape,
-                    ambientColor = Color(0x40091E42),
-                    spotColor = Color(0x40091E42)
-                )
-        ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val indicatorWidth = 48.sdp()
-                val slotWidth = maxWidth / 3f
-                val targetIndicatorX = (slotWidth * selectedTab.ordinal) +
-                    ((slotWidth - indicatorWidth) / 2f)
-                val indicatorOffsetX by animateDpAsState(
-                    targetValue = targetIndicatorX,
-                    animationSpec = spring(
-                        dampingRatio = 0.82f,
-                        stiffness = Spring.StiffnessMediumLow
-                    ),
-                    label = "BottomNavIndicatorSlide"
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeNavTabItem(
-                        label = stringResource(id = R.string.nav_home),
-                        iconRes = if (selectedTab == HomeBottomTab.HOME) {
-                            R.drawable.ic_nav_home_selected
-                        } else {
-                            R.drawable.ic_nav_home_unselected
-                        },
-                        selected = selectedTab == HomeBottomTab.HOME,
-                        fontFamily = fontFamily,
-                        onClick = { onTabSelected(HomeBottomTab.HOME) },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(28.sdp())
-                            .background(Color.Black.copy(alpha = 0.15f))
-                    )
-
-                    HomeNavTabItem(
-                        label = stringResource(id = R.string.nav_posts),
-                        iconRes = if (selectedTab == HomeBottomTab.POSTS) {
-                            R.drawable.ic_nav_posts_selected
-                        } else {
-                            R.drawable.ic_nav_posts_unselected
-                        },
-                        selected = selectedTab == HomeBottomTab.POSTS,
-                        fontFamily = fontFamily,
-                        onClick = { onTabSelected(HomeBottomTab.POSTS) },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(28.sdp())
-                            .background(Color.Black.copy(alpha = 0.15f))
-                    )
-
-                    HomeNavTabItem(
-                        label = stringResource(id = R.string.nav_profile),
-                        iconRes = if (selectedTab == HomeBottomTab.PROFILE) {
-                            R.drawable.ic_nav_profile_selected
-                        } else {
-                            R.drawable.ic_nav_profile_unselected
-                        },
-                        selected = selectedTab == HomeBottomTab.PROFILE,
-                        fontFamily = fontFamily,
-                        onClick = { onTabSelected(HomeBottomTab.PROFILE) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = indicatorOffsetX)
-                        .width(indicatorWidth)
-                        .height(3.sdp())
-                        .clip(RoundedCornerShape(topStart = 4.sdp(), topEnd = 4.sdp()))
-                        .background(AuthLinkGreen)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeNavTabItem(
-    label: String,
-    @DrawableRes iconRes: Int,
-    selected: Boolean,
-    fontFamily: androidx.compose.ui.text.font.FontFamily,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) AuthLinkGreen else Color(0xFF808080),
-        animationSpec = tween(durationMillis = 200),
-        label = "BottomNavLabelColor"
-    )
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.06f else 1f,
-        animationSpec = spring(
-            dampingRatio = 0.75f,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "BottomNavIconScale"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(id = iconRes),
-                contentDescription = label,
-                modifier = Modifier
-                    .size(19.sdp())
-                    .scale(iconScale),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(modifier = Modifier.height(1.sdp()))
-            Text(
-                text = label,
-                style = TextStyle(
-                    fontFamily = fontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 10.ssp(),
-                    color = contentColor
-                ),
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
         }
     }
 }

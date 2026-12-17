@@ -415,7 +415,7 @@ def replace_mandi_rates(db, items):
         del_batch = db.batch()
         del_ops = 0
         for doc in mandi_col.stream():
-            if (doc.to_dict() or {}).get("categoryId") == "buyers" or doc.id in new_ids:
+            if (doc.to_dict() or {}).get("categoryId") not in ("prices", "market") or doc.id in new_ids:
                 continue
             del_batch.delete(doc.reference)
             del_ops += 1
@@ -463,12 +463,15 @@ def execute_mandi_sync(force_notify=False):
 # ==============================================================================
 
 @scheduler_fn.on_schedule(
-    schedule="45 7,11,15,19 * * *",
+    schedule="0,30 7-13 * * *",
     region="asia-south1",
     timezone="Asia/Kolkata"
 )
 def sync_mandi_scheduled(event: scheduler_fn.ScheduledEvent) -> None:
-    """Runs 4 times daily at 07:45 AM, 11:45 AM, 03:45 PM, 07:45 PM IST."""
+    """Runs every 30 minutes from 07:00 AM to 01:00 PM IST."""
+    now_ist = datetime.now(IST_TZ)
+    if now_ist.hour == 13 and now_ist.minute >= 15:
+        return
     saved, deleted, arrival_date = execute_mandi_sync()
     print(f"[SCHEDULED SUCCESS] Saved: {saved}, Deleted: {deleted}, Date: {arrival_date}")
 
@@ -715,6 +718,7 @@ DEFAULT_NEWS_QUERY = "Maharajganj"
 DEFAULT_NEWS_LANG = "hi"
 DEFAULT_NEWS_COUNTRY = "in"
 DEFAULT_NEWS_MAX = 15
+DEFAULT_NEWS_IMAGE = "https://staticimg.amarujala.com/assets/images/2021/12/02/maharajganj_1638433771.jpeg?w=1200&dpr=1.0"
 
 
 def parse_iso_to_epoch_ms(iso_str: str) -> int:
@@ -726,6 +730,68 @@ def parse_iso_to_epoch_ms(iso_str: str) -> int:
         return int(dt.timestamp() * 1000)
     except Exception:
         return int(datetime.now(timezone.utc).timestamp() * 1000)
+
+
+def fetch_google_news_rss_articles(query: str = DEFAULT_NEWS_QUERY, max_results: int = DEFAULT_NEWS_MAX):
+    """Fetches fresh local Hindi news from Google News RSS as primary/fallback alongside GNews."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    import html as html_lib
+
+    rss_query = f"{query} OR Paniyara" if query.lower() == "maharajganj" else query
+    encoded_query = urllib.parse.quote(rss_query)
+    url = f"https://news.google.com/rss/search?q={encoded_query}&hl=hi&gl=IN&ceid=IN:hi"
+    print(f"[INFO] Requesting Google News RSS for query: '{rss_query}'...")
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*",
+        }
+    )
+    ctx = ssl.create_default_context()
+    try:
+        with urllib.request.urlopen(req, timeout=25, context=ctx) as response:
+            xml_bytes = response.read()
+        root = ET.fromstring(xml_bytes)
+        items = root.findall("./channel/item")
+        results = []
+        for item in items:
+            raw_title = html_lib.unescape(item.findtext("title", "")).strip()
+            link = item.findtext("link", "").strip()
+            pub_date = item.findtext("pubDate", "").strip()
+            source_name = html_lib.unescape(item.findtext("source", "Local News")).strip()
+
+            if not raw_title or not link:
+                continue
+
+            # Strip trailing " - Source Name" added by Google News RSS
+            if source_name and raw_title.endswith(f" - {source_name}"):
+                raw_title = raw_title[: -len(f" - {source_name}")].strip()
+
+            try:
+                dt = parsedate_to_datetime(pub_date)
+                published_iso = dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except Exception:
+                published_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+            results.append({
+                "id": hashlib.md5(link.encode("utf-8")).hexdigest(),
+                "title": raw_title,
+                "description": raw_title,
+                "content": raw_title,
+                "image": DEFAULT_NEWS_IMAGE,
+                "url": link,
+                "publishedAt": published_iso,
+                "source": {"name": source_name or "Local News"},
+            })
+            if len(results) >= max_results:
+                break
+        print(f"[INFO] Fetched {len(results)} articles from Google News RSS.")
+        return results, None
+    except Exception as e:
+        print(f"[WARNING] Failed to fetch Google News RSS: {e}", file=sys.stderr)
+        return [], str(e)
 
 
 def fetch_gnews_articles(api_key: str = DEFAULT_GNEWS_KEY, query: str = DEFAULT_NEWS_QUERY, max_results: int = DEFAULT_NEWS_MAX):
@@ -800,7 +866,17 @@ def execute_news_sync(query: str = DEFAULT_NEWS_QUERY, force_notify: bool = Fals
     news_col = db.collection("blocks").document(BLOCK_ID).collection("news")
     cutoff_ms = get_rolling_day_cutoff_ms(NEWS_RETENTION_DAYS)
 
-    articles = fetch_gnews_articles(query=query)
+    gnews_articles = fetch_gnews_articles(query=query)
+    rss_articles, rss_error = fetch_google_news_rss_articles(query=query)
+    seen_titles = set()
+    articles = []
+    for item in gnews_articles + rss_articles:
+        norm_title = clean_news_text(item.get("title", "")).lower()[:60]
+        if norm_title and norm_title in seen_titles:
+            continue
+        if norm_title:
+            seen_titles.add(norm_title)
+        articles.append(item)
     new_articles = []
     fresh_candidates = []
 
@@ -854,7 +930,7 @@ def execute_news_sync(query: str = DEFAULT_NEWS_QUERY, force_notify: bool = Fals
         print(f"[WARNING] News cleanup error: {e}")
 
     if not articles:
-        return 0, deleted_count, "No articles returned from GNews"
+        return 0, deleted_count, f"No articles (gnews={len(gnews_articles)}, rss={len(rss_articles)}, err={rss_error})"
 
     # Send FCM notification for the newest genuinely added (and retained) article
     if new_articles:
@@ -864,16 +940,16 @@ def execute_news_sync(query: str = DEFAULT_NEWS_QUERY, force_notify: bool = Fals
         fresh_candidates.sort(key=lambda a: a.get("date", 0), reverse=True)
         send_news_fcm_notification(fresh_candidates[0])
 
-    return len(new_articles), deleted_count, "success"
+    return len(new_articles), deleted_count, f"success (gnews={len(gnews_articles)}, rss={len(rss_articles)}, err={rss_error})"
 
 
 @scheduler_fn.on_schedule(
-    schedule="50 0,6,8,10,12,14,16,18,20,22 * * *",
+    schedule="50 7,11,15,19,22 * * *",
     region="asia-south1",
     timezone="Asia/Kolkata"
 )
 def sync_news_scheduled(event: scheduler_fn.ScheduledEvent) -> None:
-    """Runs 10 times daily (every 2 hours) in Mumbai."""
+    """Runs 5 times daily at 07:50 AM, 11:50 AM, 03:50 PM, 07:50 PM, 10:50 PM IST."""
     added, deleted, status = execute_news_sync()
     print(f"[NEWS SCHEDULED SUCCESS] Added: {added}, Deleted: {deleted}, Status: {status}")
 

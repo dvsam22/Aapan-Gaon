@@ -12,6 +12,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.dv.apna.core.ads.AdManager
+import com.dv.apna.core.catalog.domain.model.ServiceCategoryModel
+import com.dv.apna.core.catalog.domain.model.ServiceSubCategoryModel
 import com.dv.apna.core.catalog.presentation.DynamicHubScreen
 import com.dv.apna.core.catalog.presentation.DynamicHubViewModel
 import com.dv.apna.core.catalog.presentation.DynamicServiceListScreen
@@ -20,11 +22,6 @@ import com.dv.apna.core.config.RemoteConfigManager
 import com.dv.apna.core.navigation.Route
 import com.dv.apna.feature.home.presentation.screen.HomeScreen
 import com.dv.apna.feature.home.presentation.viewmodel.HomeViewModel
-import com.dv.apna.feature.posts.presentation.event.PostsEvent
-import com.dv.apna.feature.posts.presentation.screen.PostsTabContent
-import com.dv.apna.feature.posts.presentation.viewmodel.PostsViewModel
-import com.dv.apna.feature.profile.presentation.screen.EditProfileScreen
-import com.dv.apna.feature.profile.presentation.viewmodel.EditProfileViewModel
 
 fun NavGraphBuilder.homeNavGraph(
     navController: NavHostController,
@@ -34,8 +31,6 @@ fun NavGraphBuilder.homeNavGraph(
     composable<Route.Home> {
         val viewModel: HomeViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val postsViewModel: PostsViewModel = hiltViewModel()
-        val postsState by postsViewModel.state.collectAsStateWithLifecycle()
         val context = LocalContext.current
         val navigateToNotifications = {
             if (activity != null) {
@@ -84,6 +79,39 @@ fun NavGraphBuilder.homeNavGraph(
                     navController.navigate(Route.DynamicHub(category.id, category.title))
                 }
             },
+            onNavigateToSubCategory = { category, sub ->
+                val target: Route = when (category.routeKey.lowercase()) {
+                    "construction" -> when (sub.routeKey?.lowercase() ?: sub.id.lowercase()) {
+                        "bricks" -> Route.BricksSuppliers
+                        "materials" -> Route.MaterialShops
+                        "hardware" -> Route.HardwareShops
+                        else -> Route.ConstructionDetail(sub.id, sub.title)
+                    }
+                    "mandi" -> when (sub.routeKey?.lowercase() ?: sub.id.lowercase()) {
+                        "today_market" -> Route.TodayMarket
+                        "local_buyers" -> Route.LocalBuyers
+                        else -> Route.MandiCategory(sub.id, sub.title)
+                    }
+                    "health" -> when (sub.routeKey?.lowercase() ?: sub.id.lowercase()) {
+                        "pharmacy" -> Route.Pharmacy
+                        "ambulance" -> Route.Ambulance
+                        "police" -> Route.Police
+                        "doctors" -> Route.Doctors
+                        "hospitals" -> Route.Hospitals
+                        else -> Route.HealthCategory(sub.id, sub.title)
+                    }
+                    "transport" -> Route.TransportDetails(sub.id, sub.title)
+                    "family_function" -> Route.FamilyFunctionDetails(sub.id)
+                    "education" -> Route.EducationDetails(sub.id, sub.title)
+                    "legal_panchayat" -> Route.LegalPanchayatDetails(sub.id, sub.title)
+                    "daily_food" -> Route.DailyFoodCategory(sub.id, sub.title)
+                    "electronic" -> Route.ElectronicCategory(sub.id, sub.title)
+                    "fashion" -> Route.FashionCategory(sub.id, sub.title)
+                    "other_daily_needs" -> Route.OtherDailyNeedsCategory(sub.id, sub.title)
+                    else -> Route.DynamicServiceList(category.id, sub.id, sub.title, sub.collectionName)
+                }
+                navController.navigate(target)
+            },
             onNavigateToChangeVillage = {
                 if (activity != null) {
                     adManager.showInterstitialAd(activity) {
@@ -105,34 +133,6 @@ fun NavGraphBuilder.homeNavGraph(
             },
             onNavigateToPrivacyPolicy = { navController.navigate(Route.PrivacyPolicy) },
             onNavigateToTerms = { navController.navigate(Route.TermsAndConditions) },
-            onNavigateToEditProfile = { navController.navigate(Route.EditProfile) },
-            onLogout = {
-                navController.navigate(Route.Login) {
-                    popUpTo(0) { inclusive = true }
-                    launchSingleTop = true
-                }
-            },
-            postsTabContent = { modifier ->
-                PostsTabContent(
-                    state = postsState,
-                    onEvent = postsViewModel::onEvent,
-                    effect = postsViewModel.effect,
-                    onNavigateToNotifications = navigateToNotifications,
-                    onNavigateToCreatePost = {
-                        postsViewModel.onEvent(PostsEvent.PrepareCreatePost)
-                        navController.navigate(Route.CreatePost)
-                    },
-                    onNavigateToEditPost = { post ->
-                        postsViewModel.onEvent(PostsEvent.PrepareEditPost(post))
-                        navController.navigate(Route.CreatePost)
-                    },
-                    onNavigateToReportPost = { post ->
-                        postsViewModel.onEvent(PostsEvent.PrepareReportPost(post))
-                        navController.navigate(Route.ReportPost)
-                    },
-                    modifier = modifier
-                )
-            },
             onBannerClick = { banner ->
                 when (banner.link.lowercase().trim()) {
                     "today_market", "mandi", "market" -> {
@@ -163,18 +163,6 @@ fun NavGraphBuilder.homeNavGraph(
                     }
                 }
             }
-        )
-    }
-
-    composable<Route.EditProfile> {
-        val viewModel: EditProfileViewModel = hiltViewModel()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-
-        EditProfileScreen(
-            state = state,
-            onEvent = viewModel::onEvent,
-            effect = viewModel.effect,
-            onNavigateBack = { navController.popBackStack() }
         )
     }
 

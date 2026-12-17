@@ -1,4 +1,4 @@
-package com.dv.apna.feature.posts.data
+package com.dv.apna.core.utils
 
 import android.content.Context
 import android.graphics.Bitmap

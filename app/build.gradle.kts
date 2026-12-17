@@ -8,18 +8,6 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
 }
 
-val localPropsFile = rootProject.file("local.properties")
-val geminiApiKey = (if (localPropsFile.exists()) {
-    localPropsFile.readLines()
-        .firstOrNull { it.trimStart().startsWith("GEMINI_API_KEY=") }
-        ?.substringAfter("GEMINI_API_KEY=")
-        ?.trim()
-        ?.removeSurrounding("\"")
-} else null)
-    ?.takeIf { it.isNotEmpty() }
-    ?: System.getenv("GEMINI_API_KEY")?.trim()?.removeSurrounding("\"")
-    ?: ""
-
 //pass - apnagaon alias - apna
 android {
     namespace = "com.dv.apna"
@@ -29,13 +17,12 @@ android {
         applicationId = "com.dv.apna"
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = "4.8"
+        versionCode = 27
+        versionName = "5.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
 
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiApiKey\"")
     }
 
     androidResources {
@@ -105,9 +92,6 @@ dependencies {
     // Coil
     implementation(libs.coil.compose)
 
-    // Lottie
-    implementation(libs.lottie.compose)
-
     // DataStore
     implementation(libs.androidx.datastore.preferences)
 
@@ -116,23 +100,15 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
-    implementation(libs.googleid)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.config)
 
-    // Google Mobile Ads (AdMob) & Lifecycle Process & Play App Update
+    // Google Mobile Ads (AdMob) & Play App Update
     implementation(libs.play.services.ads)
     implementation(libs.play.app.update)
     implementation(libs.play.app.update.ktx)
-    implementation(libs.androidx.lifecycle.process)
-    implementation(libs.androidx.work.runtime.ktx)
-
-    // Google Gemini AI SDK (100% Free Tier)
-    implementation(libs.google.generativeai)
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

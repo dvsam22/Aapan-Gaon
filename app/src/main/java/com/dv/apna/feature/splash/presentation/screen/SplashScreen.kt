@@ -68,14 +68,12 @@ import kotlinx.coroutines.launch
 fun SplashScreen(
     viewModel: SplashViewModel,
     onNavigateToHome: () -> Unit,
-    onNavigateToLogin: () -> Unit,
     onNavigateToDetails: (id: String, type: String?) -> Unit
 ) {
     LaunchedEffect(Unit) {
         viewModel.effect.collectLatest { effect ->
             when (effect) {
                 is SplashEffect.NavigateToHome -> onNavigateToHome()
-                is SplashEffect.NavigateToLogin -> onNavigateToLogin()
                 is SplashEffect.NavigateToNotificationDetails -> onNavigateToDetails(effect.id, effect.type)
             }
         }

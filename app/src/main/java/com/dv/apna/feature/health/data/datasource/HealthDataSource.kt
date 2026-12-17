@@ -12,16 +12,7 @@ class HealthDataSource @Inject constructor(
     suspend fun getHealthData(villageId: String, categoryId: String): List<HealthDto> {
         val categoryIds = when (categoryId) {
             "general_physician" -> listOf("general_physician", "doctors")
-            "doctor", "doctors" -> listOf(
-                "doctor",
-                "doctors",
-                "general_physician",
-                "eye_specialist",
-                "dentist",
-                "gynecologist",
-                "child_specialist",
-                "animal_doctor"
-            )
+            "doctor", "doctors" -> listOf("doctor", "doctors")
             "hospital", "hospitals" -> listOf("hospital", "hospitals")
             else -> listOf(categoryId)
         }

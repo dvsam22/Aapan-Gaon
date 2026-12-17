@@ -29,11 +29,6 @@ fun NavGraphBuilder.onboardingNavGraph(
                     popUpTo(Route.Splash()) { inclusive = true }
                 }
             },
-            onNavigateToLogin = {
-                navController.navigate(Route.Login) {
-                    popUpTo(Route.Splash()) { inclusive = true }
-                }
-            },
             onNavigateToDetails = { id, type ->
                 navController.navigate(Route.Home) {
                     popUpTo(Route.Splash()) { inclusive = true }

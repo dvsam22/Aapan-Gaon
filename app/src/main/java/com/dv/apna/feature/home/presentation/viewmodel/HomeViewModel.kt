@@ -12,7 +12,6 @@ import com.dv.apna.feature.home.presentation.effect.HomeEffect
 import com.dv.apna.feature.home.presentation.event.HomeEvent
 import com.dv.apna.feature.home.presentation.state.HomeState
 import com.dv.apna.feature.language.domain.usecase.GetVillagesUseCase
-import com.dv.apna.feature.profile.data.UserProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -40,7 +39,6 @@ class HomeViewModel @Inject constructor(
     private val getBannersUseCase: GetBannersUseCase,
     private val getVillagesUseCase: GetVillagesUseCase,
     private val serviceCatalogRepository: ServiceCatalogRepository,
-    private val userProfileRepository: UserProfileRepository,
     private val preferenceManager: PreferenceManager
 ) : ViewModel() {
 
@@ -59,7 +57,6 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeVillage()
-        observeUserProfile()
         observeServiceCatalog()
         fetchBanners()
     }
@@ -73,17 +70,6 @@ class HomeViewModel @Inject constructor(
                         isCategoriesLoading = false
                     )
                 }
-            }
-        }
-    }
-
-    private fun observeUserProfile() {
-        viewModelScope.launch {
-            userProfileRepository.syncProfileFromCloud()
-        }
-        viewModelScope.launch {
-            preferenceManager.userProfile.collectLatest { profile ->
-                _state.update { it.copy(userProfile = profile) }
             }
         }
     }
@@ -165,36 +151,6 @@ class HomeViewModel @Inject constructor(
     fun onEvent(event: HomeEvent) {
         when (event) {
             is HomeEvent.Refresh -> fetchBanners()
-            is HomeEvent.UpdateProfileAvatar -> {
-                viewModelScope.launch {
-                    userProfileRepository.uploadAndSaveAvatar(event.uri)
-                }
-            }
-            HomeEvent.ClearProfileOnLogout -> {
-                viewModelScope.launch {
-                    userProfileRepository.clearLocalProfile()
-                }
-            }
-            is HomeEvent.DeleteAccount -> {
-                if (_state.value.isDeletingAccount) return
-                viewModelScope.launch {
-                    _state.update { it.copy(isDeletingAccount = true) }
-                    when (userProfileRepository.deleteAccount()) {
-                        UserProfileRepository.DeleteAccountResult.Success -> {
-                            _state.update { it.copy(isDeletingAccount = false) }
-                            event.onSuccess()
-                        }
-                        UserProfileRepository.DeleteAccountResult.RequiresRecentLogin -> {
-                            _state.update { it.copy(isDeletingAccount = false) }
-                            event.onRequiresReauth()
-                        }
-                        is UserProfileRepository.DeleteAccountResult.Error -> {
-                            _state.update { it.copy(isDeletingAccount = false) }
-                            event.onError()
-                        }
-                    }
-                }
-            }
         }
     }
 }

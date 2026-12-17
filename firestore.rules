@@ -1,13 +1,87 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // ===============================================================
+    // Assumed Data Model: business_registrations
+    // ===============================================================
+    // Collection: business_registrations
+    // Document ID: auto-generated
+    // Fields:
+    //   - businessName: string (required, 1..200 chars)
+    //   - category: string (required, 1..100 chars)
+    //   - phoneNumber: string (required, 1..20 chars)
+    //   - description: string (required, 0..2000 chars)
+    //   - status: string (required, 'pending' on create; 'pending'|'approved'|'rejected' on update)
+    //   - createdAt: timestamp (required, server timestamp on create, immutable on update)
+    //   - mainCategory: string (optional, 1..100 chars)
+    //   - villageName: string (optional, 1..100 chars)
+    //   - blockId: string (optional, 1..100 chars)
+    //   - blockName: string (optional, 1..100 chars)
+    //   - imageUrl: string (optional, https/http URL, <= 1000 chars)
+    //   - contactName: string (optional legacy field, 0..200 chars)
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalUrl(field, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() <= maxLen &&
+              (request.resource.data[field].matches("^https://.*") ||
+               request.resource.data[field].matches("^http://.*")));
+    }
+
+    function isValidBusinessRegistrationFields() {
+      let allowedFields = [
+        'businessName', 'category', 'mainCategory', 'phoneNumber',
+        'villageName', 'description', 'blockId', 'blockName',
+        'imageUrl', 'status', 'createdAt', 'contactName'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             validStringLength('businessName', 1, 200) &&
+             validStringLength('category', 1, 100) &&
+             validStringLength('phoneNumber', 1, 20) &&
+             validStringLength('description', 0, 2000) &&
+             isValidOptionalString('mainCategory', 1, 100) &&
+             isValidOptionalString('villageName', 1, 100) &&
+             isValidOptionalString('blockId', 1, 100) &&
+             isValidOptionalString('blockName', 1, 100) &&
+             isValidOptionalString('contactName', 0, 200) &&
+             isValidOptionalUrl('imageUrl', 1000);
+    }
+
+    function isValidBusinessRegistrationCreate() {
+      return isValidBusinessRegistrationFields() &&
+             request.resource.data.status == 'pending' &&
+             request.resource.data.createdAt == request.time;
+    }
+
+    function isValidBusinessRegistrationUpdate() {
+      return isValidBusinessRegistrationFields() &&
+             request.resource.data.status in ['pending', 'approved', 'rejected'] &&
+             request.resource.data.createdAt == resource.data.createdAt;
+    }
+
     // Business registration submissions from public users; admin-only read/update/delete
-    match /business_registrations/{document=**} {
-      allow create: if request.resource.data.contactName is string &&
-                       request.resource.data.phoneNumber is string &&
-                       request.resource.data.category is string;
-      allow read, update, delete: if request.auth != null;
+    match /business_registrations/{docId} {
+      allow create: if isValidBusinessRegistrationCreate();
+      allow read, delete: if request.auth != null;
+      allow update: if request.auth != null && isValidBusinessRegistrationUpdate();
     }
     
     // Allow public READ access to blocks & nested services collections
